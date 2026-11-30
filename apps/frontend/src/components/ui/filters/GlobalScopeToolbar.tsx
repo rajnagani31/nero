@@ -1,182 +1,203 @@
-import React, { useEffect, useState } from "react";
-import { Download, Loader2 } from "lucide-react";
-import { authFetch } from "@/utils/auth";
+import React, { useMemo } from "react";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  ExternalLink,
+  FolderGit2,
+  Loader2,
+  User,
+  Users,
+  X,
+} from "lucide-react";
+import { MultiSelectFilterPopover } from "@/components/ui/filters/MultiSelectFilterPopover";
+import { TimeframePopover } from "@/components/ui/filters/TimeframePopover";
+import { InfoTooltip } from "@/features/dashboard/components/InfoTooltip";
+import {
+  AnalyticsFilterState,
+  AnalyticsGranularity,
+  AnalyticsPeriod,
+  AuthorItem,
+  RepositoryItem,
+  TeamItem,
+} from "@/types/analytics";
 import { cn } from "@/utils/cn";
 
-export interface GlobalFilterValues {
-  team: string;
-  repo: string;
-  author: string;
-  period: string;
-}
-
-interface RepositoryOption {
-  id: number;
-  repo_id?: number;
-  full_name: string;
-}
-
-interface GlobalScopeToolbarProps {
-  filters: GlobalFilterValues;
-  onFilterChange: (key: keyof GlobalFilterValues, value: string) => void;
-  onExport?: () => void;
+export interface GlobalScopeToolbarProps {
+  filters: AnalyticsFilterState;
+  teams: TeamItem[];
+  repositories: RepositoryItem[];
+  repositoriesLoading: boolean;
+  repositoriesError: Error | null;
+  onRetryRepositories: () => void;
+  authors: AuthorItem[];
+  authorsLoading: boolean;
+  authorsError: Error | null;
+  onRetryAuthors: () => void;
+  customRangeError: string | null;
+  yearError: string | null;
+  hasActiveFilters: boolean;
+  onTeamsChange: (teams: string[]) => void;
+  onReposChange: (repos: number[]) => void;
+  onAuthorsChange: (authors: string[]) => void;
+  onPeriodChange: (period: AnalyticsPeriod) => void;
+  onYearChange: (year: number) => void;
+  onCustomRangeChange: (fromDate: string, toDate: string) => void;
+  onGranularityChange: (granularity: AnalyticsGranularity) => void;
+  onClearFilters: () => void;
+  onExport: () => void;
   isExporting?: boolean;
   className?: string;
 }
 
 export const GlobalScopeToolbar: React.FC<GlobalScopeToolbarProps> = ({
   filters,
-  onFilterChange,
+  teams,
+  repositories,
+  repositoriesLoading,
+  repositoriesError,
+  onRetryRepositories,
+  authors,
+  authorsLoading,
+  authorsError,
+  onRetryAuthors,
+  customRangeError,
+  yearError,
+  hasActiveFilters,
+  onTeamsChange,
+  onReposChange,
+  onAuthorsChange,
+  onPeriodChange,
+  onYearChange,
+  onCustomRangeChange,
+  onGranularityChange,
+  onClearFilters,
   onExport,
   isExporting = false,
   className,
 }) => {
-  const [repositories, setRepositories] = useState<RepositoryOption[]>([]);
-  const [loadingRepos, setLoadingRepos] = useState(false);
+  const teamOptions = useMemo(
+    () => teams.map((team) => ({ value: team.id, label: team.name })),
+    [teams]
+  );
 
-  useEffect(() => {
-    let isMounted = true;
-    const fetchRepos = async () => {
-      try {
-        setLoadingRepos(true);
-        const res = await authFetch("/api/repositories");
-        if (res.ok) {
-          const data = await res.json();
-          if (isMounted && data.repositories && Array.isArray(data.repositories)) {
-            setRepositories(data.repositories);
-          }
-        }
-      } catch {
-        // Fallback to defaults
-      } finally {
-        if (isMounted) setLoadingRepos(false);
-      }
-    };
+  const repoOptions = useMemo(
+    () =>
+      repositories.map((repo) => ({
+        value: repo.id,
+        label: repo.full_name,
+      })),
+    [repositories]
+  );
 
-    fetchRepos();
-    return () => {
-      isMounted = false;
-    };
-  }, []);
-
-  const handleExportClick = () => {
-    if (onExport) {
-      onExport();
-      return;
-    }
-    // Default export download
-    const query = new URLSearchParams();
-    if (filters.period) query.set("period", filters.period);
-    if (filters.repo && filters.repo !== "all") query.set("repo_id", filters.repo);
-    if (filters.author && filters.author !== "all") query.set("author", filters.author);
-
-    window.open(`/api/analytics/export?${query.toString()}`, "_blank");
-  };
+  const authorOptions = useMemo(
+    () =>
+      authors.map((author) => ({
+        value: author.handle,
+        label: `@${author.handle}`,
+        badge: author.is_bot ? "bot" : undefined,
+      })),
+    [authors]
+  );
 
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-2.5 text-sm",
+        "flex flex-wrap items-center gap-2 text-sm",
         className
       )}
     >
-      {/* Team Filter */}
-      <div className="w-[140px]">
-        <Select
-          value={filters.team || "all"}
-          onValueChange={(val) => onFilterChange("team", val)}
-        >
-          <SelectTrigger className="h-9 text-xs rounded-none bg-[#1A1A1A] border-[#2E2E2E] text-[#EDEDED] hover:border-[#3E3E3E]">
-            <SelectValue placeholder="All teams" />
-          </SelectTrigger>
-          <SelectContent className="rounded-none border-[#262626] bg-[#111111]">
-            <SelectItem value="all" className="rounded-none">All teams</SelectItem>
-            <SelectItem value="core" className="rounded-none">Core Platform</SelectItem>
-            <SelectItem value="backend" className="rounded-none">Backend Eng</SelectItem>
-            <SelectItem value="frontend" className="rounded-none">Frontend Eng</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      <MultiSelectFilterPopover<string>
+        sectionTitle="Teams"
+        allLabel="All teams"
+        pluralNoun="teams"
+        emptyMessage="No teams configured"
+        options={teamOptions}
+        selected={filters.teams}
+        onChange={onTeamsChange}
+        triggerIcon={<Users className="h-3.5 w-3.5" aria-hidden="true" />}
+        widthClass="w-60"
+        triggerTestId="teams-filter-trigger"
+      />
 
-      {/* Repository Filter */}
-      <div className="w-[180px]">
-        <Select
-          value={filters.repo || "all"}
-          onValueChange={(val) => onFilterChange("repo", val)}
-        >
-          <SelectTrigger className="h-9 text-xs rounded-none bg-[#1A1A1A] border-[#2E2E2E] text-[#EDEDED] hover:border-[#3E3E3E]">
-            <SelectValue placeholder={loadingRepos ? "Loading repos..." : "All repositories"} />
-          </SelectTrigger>
-          <SelectContent className="rounded-none border-[#262626] bg-[#111111]">
-            <SelectItem value="all" className="rounded-none">All repositories</SelectItem>
-            {repositories.length > 0 ? (
-              repositories.map((r) => (
-                <SelectItem key={r.id} value={String(r.id)} className="rounded-none">
-                  {r.full_name}
-                </SelectItem>
-              ))
-            ) : (
-              <>
-                <SelectItem value="1" className="rounded-none">rajnagani31/nero</SelectItem>
-                <SelectItem value="2" className="rounded-none">rajnagani31/codebot</SelectItem>
-              </>
-            )}
-          </SelectContent>
-        </Select>
-      </div>
+      <MultiSelectFilterPopover<number>
+        sectionTitle="Repositories"
+        allLabel="All repositories"
+        pluralNoun="repositories"
+        emptyMessage="No repositories connected"
+        options={repoOptions}
+        selected={filters.repos}
+        onChange={onReposChange}
+        triggerIcon={<FolderGit2 className="h-3.5 w-3.5" aria-hidden="true" />}
+        searchable
+        searchPlaceholder="Search repositories..."
+        searchEmptyMessage="No matching repositories"
+        loading={repositoriesLoading}
+        error={repositoriesError}
+        onRetry={onRetryRepositories}
+        widthClass="w-72"
+        triggerTestId="repos-filter-trigger"
+      />
 
-      {/* Author Filter */}
-      <div className="w-[140px]">
-        <Select
-          value={filters.author || "all"}
-          onValueChange={(val) => onFilterChange("author", val)}
-        >
-          <SelectTrigger className="h-9 text-xs rounded-none bg-[#1A1A1A] border-[#2E2E2E] text-[#EDEDED] hover:border-[#3E3E3E]">
-            <SelectValue placeholder="All authors" />
-          </SelectTrigger>
-          <SelectContent className="rounded-none border-[#262626] bg-[#111111]">
-            <SelectItem value="all" className="rounded-none">All authors</SelectItem>
-            <SelectItem value="rajnagani31" className="rounded-none">rajnagani31</SelectItem>
-            <SelectItem value="dependabot" className="rounded-none">dependabot[bot]</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      <MultiSelectFilterPopover<string>
+        sectionTitle="Authors"
+        allLabel="All authors"
+        pluralNoun="authors"
+        emptyMessage="No authors found"
+        options={authorOptions}
+        selected={filters.authors}
+        onChange={onAuthorsChange}
+        triggerIcon={<User className="h-3.5 w-3.5" aria-hidden="true" />}
+        searchable
+        searchPlaceholder="Search authors..."
+        searchEmptyMessage="No matching authors"
+        loading={authorsLoading}
+        error={authorsError}
+        onRetry={onRetryAuthors}
+        widthClass="w-64"
+        triggerTestId="authors-filter-trigger"
+      />
 
-      {/* Period Filter */}
-      <div className="w-[140px]">
-        <Select
-          value={filters.period || "month"}
-          onValueChange={(val) => onFilterChange("period", val)}
-        >
-          <SelectTrigger className="h-9 text-xs rounded-none bg-[#1A1A1A] border-[#2E2E2E] text-[#EDEDED] hover:border-[#3E3E3E]">
-            <SelectValue placeholder="Period" />
-          </SelectTrigger>
-          <SelectContent className="rounded-none border-[#262626] bg-[#111111]">
-            <SelectItem value="month" className="rounded-none">This month</SelectItem>
-            <SelectItem value="week" className="rounded-none">Last 7 days</SelectItem>
-            <SelectItem value="last" className="rounded-none">Last month</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+      <TimeframePopover
+        period={filters.period}
+        year={filters.year}
+        fromDate={filters.from_date}
+        toDate={filters.to_date}
+        granularity={filters.group_by}
+        granularityManual={filters.group_by_manual}
+        customRangeError={customRangeError}
+        yearError={yearError}
+        onPeriodChange={onPeriodChange}
+        onYearChange={onYearChange}
+        onCustomRangeChange={onCustomRangeChange}
+        onGranularityChange={onGranularityChange}
+      />
 
-      {/* Export Action */}
+      {hasActiveFilters ? (
+        <button
+          type="button"
+          onClick={onClearFilters}
+          className="inline-flex items-center gap-1 h-9 px-2.5 rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-surface-2)] text-xs font-medium text-[var(--greptile-text-muted)] hover:text-[var(--greptile-text-primary)] hover:border-[var(--greptile-text-muted)] transition-colors cursor-pointer"
+        >
+          <X className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Clear filters</span>
+        </button>
+      ) : null}
+
+      <InfoTooltip
+        text="Global filters apply simultaneously across the summary box and all six KPI panels. Granularity adapts automatically to the selected timeframe until overridden."
+        label="Global filter behavior"
+        align="right"
+      />
+
       <button
         type="button"
-        onClick={handleExportClick}
+        onClick={onExport}
         disabled={isExporting}
-        className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-none bg-[#FFFFFF] text-[#000000] font-medium text-xs hover:bg-[#E5E5E5] transition-colors disabled:opacity-50 cursor-pointer border-none shadow-none"
+        data-testid="export-csv-button"
+        className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-none border border-[var(--greptile-border)] bg-[#FFFFFF] text-[#000000] font-semibold text-xs hover:bg-[#E5E5E5] transition-colors disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--greptile-text-primary)]"
       >
         {isExporting ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#000000]" />
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#000000]" aria-hidden="true" />
         ) : (
-          <Download className="h-3.5 w-3.5 text-[#000000]" />
+          <ExternalLink className="h-3.5 w-3.5 text-[#000000]" aria-hidden="true" />
         )}
         <span>Export</span>
       </button>
