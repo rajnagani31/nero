@@ -164,8 +164,12 @@ export const AnalyticsPage: React.FC = () => {
       ) : charts ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 auto-rows-fr">
           <PRsReviewedPanel
+            filters={filters}
             series={charts.prs_reviewed.series}
             breakdown={charts.prs_reviewed.breakdown}
+            prsWithMostComments={charts.prs_reviewed.prs_with_most_comments}
+            headlineValue={charts.prs_reviewed.headline_value}
+            onRetry={retryAnalytics}
           />
           <BugsCaughtPanel
             series={charts.bugs_caught.series}
