@@ -191,7 +191,12 @@ export const AnalyticsPage: React.FC = () => {
           />
           <TopContributorsPanel
             series={charts.top_contributors.series}
-            breakdown={charts.top_contributors.breakdown}
+            breakdown={
+              charts.top_contributors.breakdown.length > 0
+                ? charts.top_contributors.breakdown
+                : (charts.top_contributors.contributors ?? [])
+            }
+            onRetry={retryAnalytics}
           />
           <AddressedRatePanel
             series={charts.addressed_rate.series}
