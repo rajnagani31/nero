@@ -208,7 +208,10 @@ export const AnalyticsPage: React.FC = () => {
             periodAverage={charts.addressed_rate.period_average}
             onRetry={retryAnalytics}
           />
-          <CommentRatingsPanel data={charts.comment_ratings} />
+          <CommentRatingsPanel
+            data={charts.comment_ratings}
+            onRetry={retryAnalytics}
+          />
         </div>
       ) : (
         <AnalyticsEmptyState message="No chart metrics available for the selected filters." />

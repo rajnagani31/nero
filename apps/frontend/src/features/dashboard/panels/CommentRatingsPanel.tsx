@@ -1,110 +1,146 @@
 import React from "react";
-import { ThumbsUp, ThumbsDown, MessageSquare, Info } from "lucide-react";
-import { CommentRatingsData } from "@/types/analytics";
+import { MessageSquare, ThumbsDown, ThumbsUp } from "lucide-react";
+import { AnalyticsPanelShell } from "@/features/dashboard/components/AnalyticsPanelShell";
+import type { CommentRatingsData } from "@/types/analytics";
 
 interface CommentRatingsPanelProps {
   data: CommentRatingsData;
+  onRetry?: () => void;
 }
 
-export const CommentRatingsPanel: React.FC<CommentRatingsPanelProps> = ({
-  data,
-}) => {
-  const upvotes = data?.upvotes || 0;
-  const downvotes = data?.downvotes || 0;
-  const totalVotes = upvotes + downvotes;
-  const satisfactionRate =
-    totalVotes > 0 ? Math.round((upvotes / totalVotes) * 100) : 100;
+export const CommentRatingsPanel: React.FC<CommentRatingsPanelProps> =
+  React.memo(({ data, onRetry }) => {
+    const upvotes = typeof data?.upvotes === "number" ? data.upvotes : 0;
+    const downvotes = typeof data?.downvotes === "number" ? data.downvotes : 0;
+    const totalVotes = upvotes + downvotes;
+    const mostUpvoted = Array.isArray(data?.most_upvoted_comments)
+      ? data.most_upvoted_comments
+      : [];
+    const upvotePct =
+      totalVotes > 0 ? Math.round((upvotes / totalVotes) * 100) : null;
 
-  return (
-    <div className="rounded-none border border-[#262626] bg-[#111111] p-5 space-y-4 h-full flex flex-col justify-between">
-      {/* Header */}
-      <div>
-        <div className="flex items-start justify-between">
-          <div>
-            <h3 className="text-sm font-semibold text-[#FFFFFF] flex items-center gap-2">
-              <MessageSquare className="h-4 w-4 text-[#8A8A8A]" />
-              <span>Comment ratings</span>
-              <span
-                title="Developer feedback ratings on Nero review suggestions"
-                className="cursor-help text-[#5A5A5A] hover:text-[#8A8A8A]"
-              >
-                <Info className="h-3.5 w-3.5" />
+    return (
+      <AnalyticsPanelShell
+        title="Comment ratings"
+        icon={<MessageSquare className="h-4 w-4" aria-hidden="true" />}
+        tooltip="Shows how users rated Nero's review comments (upvotes, downvotes, and most upvoted comments)."
+        onRetry={onRetry}
+        headerRight={
+          upvotePct !== null ? (
+            <span className="font-mono text-xs px-2 py-0.5 rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-surface-2)] text-[var(--greptile-text-primary)]">
+              {upvotePct}% Helpful
+            </span>
+          ) : undefined
+        }
+        headline={
+          <div className="flex items-center gap-6 py-1 border-b border-[var(--greptile-border)]">
+            <div className="flex items-center gap-2">
+              <ThumbsUp
+                className="h-3.5 w-3.5 text-[var(--greptile-text-muted)]"
+                aria-hidden="true"
+              />
+              <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--greptile-text-muted)]">
+                UPVOTES
               </span>
-            </h3>
-            <p className="text-xs text-[#8A8A8A] mt-0.5">
-              Developer feedback on AI review suggestions
-            </p>
-          </div>
-          <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded-none border border-[#262626] bg-[#1A1A1A] text-[#EDEDED]">
-            {satisfactionRate}% Helpful
-          </span>
-        </div>
-
-        {/* Upvote & Downvote Counter Cards (Monochrome Greptile Style) */}
-        <div className="grid grid-cols-2 gap-3 pt-3">
-          {/* Upvotes */}
-          <div className="rounded-none border border-[#262626] bg-[#161616] p-4 space-y-1">
-            <div className="flex items-center justify-between text-xs text-[#EDEDED]">
-              <span className="font-medium">Helpful Feedback</span>
-              <ThumbsUp className="h-4 w-4 text-[#8A8A8A]" />
+              <span className="text-sm font-bold font-mono tabular-nums text-[var(--greptile-text-primary)]">
+                {upvotes}
+              </span>
             </div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-[#FFFFFF]">
-              {upvotes}
-            </div>
-            <div className="text-[11px] text-[#8A8A8A]">
-              Marked as accurate findings
+            <div className="flex items-center gap-2">
+              <ThumbsDown
+                className="h-3.5 w-3.5 text-[var(--greptile-text-muted)]"
+                aria-hidden="true"
+              />
+              <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--greptile-text-muted)]">
+                DOWNVOTES
+              </span>
+              <span className="text-sm font-bold font-mono tabular-nums text-[var(--greptile-text-secondary)]">
+                {downvotes}
+              </span>
             </div>
           </div>
-
-          {/* Downvotes */}
-          <div className="rounded-none border border-[#262626] bg-[#161616] p-4 space-y-1">
-            <div className="flex items-center justify-between text-xs text-[#EDEDED]">
-              <span className="font-medium">Unhelpful / Noise</span>
-              <ThumbsDown className="h-4 w-4 text-[#8A8A8A]" />
-            </div>
-            <div className="text-2xl font-bold font-mono tabular-nums text-[#BDBDBD]">
-              {downvotes}
-            </div>
-            <div className="text-[11px] text-[#8A8A8A]">
-              Ignored or false positives
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Most Upvoted Suggestions */}
-      <div className="pt-3 border-t border-[#262626] space-y-2">
-        <div className="text-[11px] font-mono uppercase tracking-wider text-[#8A8A8A]">
-          Most Upvoted Findings
-        </div>
-        {data.most_upvoted_comments && data.most_upvoted_comments.length > 0 ? (
+        }
+        footer={
           <div className="space-y-2">
-            {data.most_upvoted_comments.map((comment) => (
-              <div
-                key={comment.id}
-                className="p-2.5 rounded-none border border-[#262626] bg-[#161616] space-y-1 text-xs"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-[#EDEDED] truncate">
-                    {comment.title}
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#EDEDED] shrink-0">
-                    <ThumbsUp className="h-3 w-3 text-[#8A8A8A]" />
-                    <span>+{comment.upvotes}</span>
-                  </span>
-                </div>
-                <div className="font-mono text-[11px] text-[#8A8A8A] truncate">
-                  {comment.file_path}
-                </div>
+            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--greptile-text-muted)]">
+              Most Upvoted Comments
+            </div>
+            {mostUpvoted.length > 0 ? (
+              <div className="space-y-2">
+                {mostUpvoted.map((comment) => (
+                  <div
+                    key={comment.id}
+                    className="p-2.5 rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-surface-2)] space-y-1 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-[var(--greptile-text-primary)] truncate">
+                        {comment.title}
+                      </span>
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--greptile-text-primary)] shrink-0 tabular-nums">
+                        <ThumbsUp
+                          className="h-3 w-3 text-[var(--greptile-text-muted)]"
+                          aria-hidden="true"
+                        />
+                        <span>+{comment.upvotes}</span>
+                      </span>
+                    </div>
+                    <div className="font-mono text-[11px] text-[var(--greptile-text-muted)] truncate">
+                      {comment.file_path}
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
+            ) : (
+              <div className="p-4 text-center border border-dashed border-[var(--greptile-border)] rounded-none text-xs font-mono text-[var(--greptile-text-muted)]">
+                No data available
+              </div>
+            )}
           </div>
-        ) : (
-          <div className="p-4 text-center border border-[#262626] rounded-none text-xs text-[#8A8A8A]">
+        }
+      >
+        {totalVotes === 0 ? (
+          <div className="h-[180px] flex items-center justify-center text-xs font-mono text-[var(--greptile-text-muted)]">
             No comment ratings yet
           </div>
+        ) : (
+          <div className="h-[180px] flex flex-col justify-center space-y-4 px-1">
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-mono">
+                <span className="text-[var(--greptile-text-secondary)]">
+                  Upvotes ({upvotes})
+                </span>
+                <span className="text-[var(--greptile-text-primary)] tabular-nums">
+                  {Math.round((upvotes / totalVotes) * 100)}%
+                </span>
+              </div>
+              <div className="h-2.5 w-full bg-[var(--greptile-surface-2)] border border-[var(--greptile-border)]">
+                <div
+                  className="h-full bg-[#FFFFFF]"
+                  style={{ width: `${(upvotes / totalVotes) * 100}%` }}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between text-xs font-mono">
+                <span className="text-[var(--greptile-text-secondary)]">
+                  Downvotes ({downvotes})
+                </span>
+                <span className="text-[var(--greptile-text-muted)] tabular-nums">
+                  {Math.round((downvotes / totalVotes) * 100)}%
+                </span>
+              </div>
+              <div className="h-2.5 w-full bg-[var(--greptile-surface-2)] border border-[var(--greptile-border)]">
+                <div
+                  className="h-full bg-[#5A5A5A]"
+                  style={{ width: `${(downvotes / totalVotes) * 100}%` }}
+                />
+              </div>
+            </div>
+          </div>
         )}
-      </div>
-    </div>
-  );
-};
+      </AnalyticsPanelShell>
+    );
+  });
+
+CommentRatingsPanel.displayName = "CommentRatingsPanel";
