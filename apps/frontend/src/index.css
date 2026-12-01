@@ -657,6 +657,7 @@ body {
 
 /* ─── Nero AI Modern Design System Tokens ───────────────────────── */
 :root {
+  color-scheme: dark;
   --nero-bg: #0a0a0a;
   --nero-sf: #111111;
   --nero-sf2: #1a1a1a;
@@ -671,6 +672,7 @@ body {
 }
 
 :root[data-theme="light"] {
+  color-scheme: light;
   --nero-bg: #f6f7f6;
   --nero-sf: #ffffff;
   --nero-sf2: #eef0ee;

@@ -576,6 +576,6 @@ export async function exportAnalyticsCsv(
     if (anchor.parentNode) {
       anchor.parentNode.removeChild(anchor);
     }
-    window.URL.revokeObjectURL(objectUrl);
+    window.setTimeout(() => window.URL.revokeObjectURL(objectUrl), 1000);
   }
 }

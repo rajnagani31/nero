@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/utils/cn";
 
@@ -10,6 +10,7 @@ export interface FilterPopoverProps {
   align?: "left" | "right";
   widthClass?: string;
   triggerTestId?: string;
+  onOpenChange?: (open: boolean) => void;
   children: React.ReactNode;
 }
 
@@ -21,12 +22,23 @@ export const FilterPopover: React.FC<FilterPopoverProps> = ({
   align = "left",
   widthClass = "w-64",
   triggerTestId,
+  onOpenChange,
   children,
 }) => {
   const [open, setOpen] = useState(false);
+  const [horizontalOffset, setHorizontalOffset] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const dialogId = useId();
+
+  const updateOpen = useCallback(
+    (nextOpen: boolean) => {
+      setOpen(nextOpen);
+      onOpenChange?.(nextOpen);
+    },
+    [onOpenChange]
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -36,13 +48,13 @@ export const FilterPopover: React.FC<FilterPopoverProps> = ({
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
       ) {
-        setOpen(false);
+        updateOpen(false);
       }
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setOpen(false);
+        updateOpen(false);
         triggerRef.current?.focus();
       }
     };
@@ -53,7 +65,42 @@ export const FilterPopover: React.FC<FilterPopoverProps> = ({
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [open]);
+  }, [open, updateOpen]);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setHorizontalOffset(0);
+      return;
+    }
+
+    const updateHorizontalOffset = () => {
+      const dialogEl = dialogRef.current;
+      if (!dialogEl) return;
+
+      const prevTransform = dialogEl.style.transform;
+      dialogEl.style.transform = "";
+      const rect = dialogEl.getBoundingClientRect();
+      dialogEl.style.transform = prevTransform;
+      const viewportMargin = 16;
+      const maxRight = window.innerWidth - viewportMargin;
+
+      let offset = 0;
+      if (rect.right > maxRight) {
+        offset = maxRight - rect.right;
+      }
+      if (rect.left + offset < viewportMargin) {
+        offset = viewportMargin - rect.left;
+      }
+
+      setHorizontalOffset(offset);
+    };
+
+    updateHorizontalOffset();
+    window.addEventListener("resize", updateHorizontalOffset);
+    return () => {
+      window.removeEventListener("resize", updateHorizontalOffset);
+    };
+  }, [open, align, widthClass]);
 
   return (
     <div ref={containerRef} className="relative inline-block">
@@ -65,7 +112,7 @@ export const FilterPopover: React.FC<FilterPopoverProps> = ({
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-controls={open ? dialogId : undefined}
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => updateOpen(!open)}
         className={cn(
           "inline-flex items-center justify-between gap-2 h-9 px-3 rounded-none border bg-[var(--greptile-surface-2)] text-xs font-medium transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--greptile-text-primary)]",
           open || isActive
@@ -90,12 +137,18 @@ export const FilterPopover: React.FC<FilterPopoverProps> = ({
 
       {open ? (
         <div
+          ref={dialogRef}
           id={dialogId}
           role="dialog"
           aria-label={ariaLabel}
+          style={
+            horizontalOffset !== 0
+              ? { transform: `translateX(${horizontalOffset}px)` }
+              : undefined
+          }
           className={cn(
-            "absolute top-full mt-1 z-50 rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-card)] shadow-xl",
-            align === "right" ? "right-0" : "left-0",
+            "absolute top-full mt-1 z-50 max-w-[calc(100vw-2rem)] rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-card)] shadow-xl",
+            align === "right" ? "left-0 xl:left-auto xl:right-0" : "left-0",
             widthClass
           )}
         >

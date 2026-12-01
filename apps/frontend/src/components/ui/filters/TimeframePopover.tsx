@@ -153,7 +153,7 @@ export const TimeframePopover: React.FC<TimeframePopoverProps> = ({
             ))}
           </select>
           {yearError ? (
-            <p className="text-[11px] text-red-400" role="alert">
+            <p className="text-[11px] text-[var(--nero-red)]" role="alert">
               {yearError}
             </p>
           ) : null}
@@ -163,7 +163,7 @@ export const TimeframePopover: React.FC<TimeframePopoverProps> = ({
       {period === "custom" ? (
         <div className="px-3 py-2.5 border-t border-[var(--greptile-border)] bg-[var(--greptile-canvas)] space-y-2">
           <div className="grid grid-cols-2 gap-2">
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="analytics-custom-from"
                 className="block font-mono text-[10px] uppercase tracking-wider text-[var(--greptile-text-muted)] mb-1"
@@ -177,10 +177,10 @@ export const TimeframePopover: React.FC<TimeframePopoverProps> = ({
                 onChange={(event) =>
                   onCustomRangeChange(event.target.value, toDate ?? "")
                 }
-                className="w-full h-8 px-2 rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-surface-2)] text-[11px] font-mono text-[var(--greptile-text-primary)] focus:outline-none focus:border-[var(--greptile-text-muted)]"
+                className="w-full min-w-0 h-8 px-2 rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-surface-2)] text-[11px] font-mono text-[var(--greptile-text-primary)] focus:outline-none focus:border-[var(--greptile-text-muted)]"
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label
                 htmlFor="analytics-custom-to"
                 className="block font-mono text-[10px] uppercase tracking-wider text-[var(--greptile-text-muted)] mb-1"
@@ -194,12 +194,12 @@ export const TimeframePopover: React.FC<TimeframePopoverProps> = ({
                 onChange={(event) =>
                   onCustomRangeChange(fromDate ?? "", event.target.value)
                 }
-                className="w-full h-8 px-2 rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-surface-2)] text-[11px] font-mono text-[var(--greptile-text-primary)] focus:outline-none focus:border-[var(--greptile-text-muted)]"
+                className="w-full min-w-0 h-8 px-2 rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-surface-2)] text-[11px] font-mono text-[var(--greptile-text-primary)] focus:outline-none focus:border-[var(--greptile-text-muted)]"
               />
             </div>
           </div>
           {customRangeError ? (
-            <p className="text-[11px] text-red-400" role="alert">
+            <p className="text-[11px] text-[var(--nero-red)]" role="alert">
               {customRangeError}
             </p>
           ) : null}

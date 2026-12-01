@@ -153,6 +153,10 @@ export function useAnalyticsData(
 
   useEffect(() => {
     if (hasValidationError) {
+      setStats(null);
+      setCharts(null);
+      setStatsError(null);
+      setChartsError(null);
       setStatsLoading(false);
       setChartsLoading(false);
       return;

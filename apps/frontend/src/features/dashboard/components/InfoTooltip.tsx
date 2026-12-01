@@ -17,10 +17,14 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
   className,
   iconClassName,
 }) => {
-  const [open, setOpen] = useState(false);
+  const [hoverOpen, setHoverOpen] = useState(false);
+  const [focusOpen, setFocusOpen] = useState(false);
+  const [pinnedOpen, setPinnedOpen] = useState(false);
   const containerRef = useRef<HTMLSpanElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const tooltipId = useId();
+
+  const open = hoverOpen || focusOpen || pinnedOpen;
 
   useEffect(() => {
     if (!open) return;
@@ -30,13 +34,17 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
         containerRef.current &&
         !containerRef.current.contains(event.target as Node)
       ) {
-        setOpen(false);
+        setPinnedOpen(false);
+        setHoverOpen(false);
+        setFocusOpen(false);
       }
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setOpen(false);
+        setPinnedOpen(false);
+        setHoverOpen(false);
+        setFocusOpen(false);
         buttonRef.current?.focus();
       }
     };
@@ -54,7 +62,8 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
       containerRef.current &&
       !containerRef.current.contains(event.relatedTarget as Node | null)
     ) {
-      setOpen(false);
+      setFocusOpen(false);
+      setPinnedOpen(false);
     }
   };
 
@@ -68,8 +77,8 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
   return (
     <span
       ref={containerRef}
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      onMouseEnter={() => setHoverOpen(true)}
+      onMouseLeave={() => setHoverOpen(false)}
       onBlur={handleBlur}
       className={cn("relative inline-flex items-center", className)}
     >
@@ -81,9 +90,15 @@ export const InfoTooltip: React.FC<InfoTooltipProps> = ({
         aria-describedby={open ? tooltipId : undefined}
         onClick={(event) => {
           event.stopPropagation();
-          setOpen((prev) => !prev);
+          if (pinnedOpen) {
+            setPinnedOpen(false);
+            setHoverOpen(false);
+            setFocusOpen(false);
+          } else {
+            setPinnedOpen(true);
+          }
         }}
-        onFocus={() => setOpen(true)}
+        onFocus={() => setFocusOpen(true)}
         className="inline-flex items-center justify-center p-0.5 rounded-none text-[var(--greptile-text-faint)] hover:text-[var(--greptile-text-muted)] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[var(--greptile-text-primary)] transition-colors cursor-pointer"
       >
         <Info className={cn("h-3.5 w-3.5", iconClassName)} aria-hidden="true" />

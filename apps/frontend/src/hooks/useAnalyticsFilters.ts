@@ -183,12 +183,12 @@ export function useAnalyticsFilters(): UseAnalyticsFiltersResult {
         if (
           Number.isInteger(numericYear) &&
           numericYear >= MIN_SPECIFIC_YEAR &&
-          numericYear <= currentUtcYear + 1
+          numericYear <= currentUtcYear
         ) {
           year = numericYear;
         } else {
           year = currentUtcYear;
-          yearError = `Enter a valid year between ${MIN_SPECIFIC_YEAR} and ${currentUtcYear + 1}.`;
+          yearError = `Enter a valid year between ${MIN_SPECIFIC_YEAR} and ${currentUtcYear}.`;
         }
       }
     }

@@ -153,7 +153,7 @@ export const AnalyticsErrorState: React.FC<AnalyticsErrorStateProps> = ({
       )}
     >
       <div className="flex items-center gap-2 text-xs font-medium text-[var(--greptile-text-primary)]">
-        <AlertCircle className="h-4 w-4 text-red-400 shrink-0" aria-hidden="true" />
+        <AlertCircle className="h-4 w-4 text-[var(--nero-red)] shrink-0" aria-hidden="true" />
         <span>{title}</span>
       </div>
       <p className="text-xs text-[var(--greptile-text-muted)] max-w-md break-words">

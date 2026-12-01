@@ -127,7 +127,7 @@ export const AnalyticsPage: React.FC = () => {
       {rangeValidationMessage ? (
         <div
           role="alert"
-          className="flex items-center justify-between gap-3 px-4 py-3 rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-card)] text-xs text-red-400"
+          className="flex items-center justify-between gap-3 px-4 py-3 rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-card)] text-xs text-[var(--nero-red)]"
         >
           <span className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />

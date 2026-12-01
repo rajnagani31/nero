@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { Check, Search, X } from "lucide-react";
 import { FilterPopover } from "@/components/ui/filters/FilterPopover";
 import {
@@ -70,10 +70,13 @@ export function MultiSelectFilterPopover<T extends string | number>({
     }
     if (selected.length === 1) {
       const match = options.find((opt) => opt.value === selected[0]);
-      return match ? match.label : String(selected[0]);
+      if (match) {
+        return match.label;
+      }
+      return loading ? "Loading..." : "1 selected";
     }
     return `${selected.length} ${pluralNoun}`;
-  }, [isAllSelected, allLabel, selected, options, pluralNoun]);
+  }, [isAllSelected, allLabel, selected, options, pluralNoun, loading]);
 
   const filteredOptions = useMemo(() => {
     if (!searchable || !searchQuery.trim()) {
@@ -93,6 +96,12 @@ export function MultiSelectFilterPopover<T extends string | number>({
     onChange(toggleMultiSelectOption(selected, value, allValues));
   };
 
+  const handleOpenChange = useCallback((open: boolean) => {
+    if (!open) {
+      setSearchQuery("");
+    }
+  }, []);
+
   return (
     <FilterPopover
       triggerLabel={triggerLabel}
@@ -101,6 +110,7 @@ export function MultiSelectFilterPopover<T extends string | number>({
       isActive={!isAllSelected}
       widthClass={widthClass}
       triggerTestId={triggerTestId}
+      onOpenChange={handleOpenChange}
     >
       <div className="p-2.5 border-b border-[var(--greptile-border)] flex items-center justify-between gap-2">
         <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--greptile-text-muted)]">
