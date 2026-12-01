@@ -201,6 +201,12 @@ export const AnalyticsPage: React.FC = () => {
           <AddressedRatePanel
             series={charts.addressed_rate.series}
             breakdown={charts.addressed_rate.breakdown}
+            headlinePct={charts.addressed_rate.headline_pct}
+            addressedCount={charts.addressed_rate.addressed_count}
+            totalCount={charts.addressed_rate.total_count}
+            deltaPts={charts.addressed_rate.delta_pts}
+            periodAverage={charts.addressed_rate.period_average}
+            onRetry={retryAnalytics}
           />
           <CommentRatingsPanel data={charts.comment_ratings} />
         </div>
