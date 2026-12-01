@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { AlertTriangle, Bug, GitPullRequest } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { GlobalScopeToolbar } from "@/components/ui/filters/GlobalScopeToolbar";
 import {
@@ -7,7 +7,7 @@ import {
   AnalyticsErrorState,
   AnalyticsLoadingState,
 } from "@/features/dashboard/components/AnalyticsStates";
-import { InfoTooltip } from "@/features/dashboard/components/InfoTooltip";
+import { MainSummaryBox } from "@/features/dashboard/components/MainSummaryBox";
 import { PRsReviewedPanel } from "@/features/dashboard/panels/PRsReviewedPanel";
 import { BugsCaughtPanel } from "@/features/dashboard/panels/BugsCaughtPanel";
 import { MergeTimePanel } from "@/features/dashboard/panels/MergeTimePanel";
@@ -17,7 +17,6 @@ import { CommentRatingsPanel } from "@/features/dashboard/panels/CommentRatingsP
 import { useAnalyticsData } from "@/hooks/useAnalyticsData";
 import { useAnalyticsFilters } from "@/hooks/useAnalyticsFilters";
 import { exportAnalyticsCsv } from "@/services/analyticsApi";
-import { cn } from "@/utils/cn";
 
 export const AnalyticsPage: React.FC = () => {
   const {
@@ -144,83 +143,14 @@ export const AnalyticsPage: React.FC = () => {
       ) : null}
 
       {/* ─── Main Summary Box ─────────────────────────────────────── */}
-      <div className="rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-card)] overflow-visible">
-        <div className="flex items-center gap-1 px-4 py-2 border-b border-[var(--greptile-border)] bg-[var(--greptile-canvas)]">
-          <button
-            type="button"
-            onClick={() => setTab("pr")}
-            className={cn(
-              "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-none transition-colors cursor-pointer",
-              filters.tab === "pr"
-                ? "bg-[var(--greptile-surface-2)] text-[var(--greptile-text-primary)] border border-[var(--greptile-border)]"
-                : "text-[var(--greptile-text-muted)] hover:text-[var(--greptile-text-secondary)] border border-transparent hover:bg-[var(--greptile-card-hover)]"
-            )}
-          >
-            <GitPullRequest className="h-3.5 w-3.5 text-[var(--greptile-text-muted)]" aria-hidden="true" />
-            <span>PR Reviews</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab("bug")}
-            className={cn(
-              "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-none transition-colors cursor-pointer",
-              filters.tab === "bug"
-                ? "bg-[var(--greptile-surface-2)] text-[var(--greptile-text-primary)] border border-[var(--greptile-border)]"
-                : "text-[var(--greptile-text-muted)] hover:text-[var(--greptile-text-secondary)] border border-transparent hover:bg-[var(--greptile-card-hover)]"
-            )}
-          >
-            <Bug className="h-3.5 w-3.5 text-[var(--greptile-text-muted)]" aria-hidden="true" />
-            <span>Bugs Caught</span>
-          </button>
-        </div>
-
-        {statsLoading ? (
-          <AnalyticsLoadingState variant="summary" />
-        ) : statsError ? (
-          <AnalyticsErrorState
-            title="Failed to load summary metrics"
-            message={statsError.message}
-            onRetry={retryAnalytics}
-            className="border-0"
-          />
-        ) : stats ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--greptile-border)]">
-            <KPIStatCell
-              title="Total PRs"
-              value={stats.total_prs}
-              delta={stats.prs_delta_pct}
-              tooltip="Pull requests processed in the selected timeframe"
-              subtitle="Pull requests processed in period"
-            />
-            <KPIStatCell
-              title="Total Reviews"
-              value={stats.total_reviews}
-              delta={stats.reviews_delta_pct}
-              tooltip="Autonomous reviews completed by Nero"
-              subtitle="Autonomous reviews completed"
-            />
-            <KPIStatCell
-              title="Avg Merge Time"
-              value={stats.avg_merge_time_display}
-              delta={stats.merge_time_delta_pct}
-              tooltip="Average turnaround from PR opened to merged"
-              subtitle="PR open to merge turnaround"
-            />
-            <KPIStatCell
-              title="# of bugs caught"
-              value={stats.bugs_caught}
-              delta={`in ${stats.bugs_caught_repos_count} repos`}
-              tooltip="Issues caught before protected branch merge"
-              subtitle="Caught before protected branch merge"
-            />
-          </div>
-        ) : (
-          <AnalyticsEmptyState
-            message="No summary metrics available for the selected filters."
-            className="border-0"
-          />
-        )}
-      </div>
+      <MainSummaryBox
+        tab={filters.tab}
+        onTabChange={setTab}
+        stats={stats}
+        loading={statsLoading}
+        error={statsError}
+        onRetry={retryAnalytics}
+      />
 
       {/* ─── 6 Interactive Chart Panels (Equal 2-Column Grid) ──────── */}
       {chartsLoading ? (
@@ -262,41 +192,6 @@ export const AnalyticsPage: React.FC = () => {
     </div>
   );
 };
-
-interface KPIStatCellProps {
-  title: string;
-  value: string | number;
-  delta?: string;
-  tooltip: string;
-  subtitle: string;
-}
-
-const KPIStatCell: React.FC<KPIStatCellProps> = React.memo(
-  ({ title, value, delta, tooltip, subtitle }) => {
-    return (
-      <div className="p-4 space-y-2 hover:bg-[var(--greptile-card-hover)] transition-colors">
-        <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-[var(--greptile-text-muted)]">
-          <span>{title}</span>
-          <InfoTooltip text={tooltip} label={`${title} info`} align="right" />
-        </div>
-        <div className="flex items-baseline justify-between gap-2">
-          <div className="text-2xl font-bold font-mono tabular-nums text-[var(--greptile-text-primary)]">
-            {value}
-          </div>
-          {delta ? (
-            <span className="px-1.5 py-0.5 rounded-[3px] text-[11px] font-mono font-medium border border-[var(--greptile-delta-border)] bg-[var(--greptile-delta-bg)] text-[var(--greptile-delta-text)]">
-              {delta}
-            </span>
-          ) : null}
-        </div>
-        <p className="text-[11px] text-[var(--greptile-text-muted)] truncate">
-          {subtitle}
-        </p>
-      </div>
-    );
-  }
-);
-KPIStatCell.displayName = "KPIStatCell";
 
 const ChartSkeletonGrid: React.FC = () => (
   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

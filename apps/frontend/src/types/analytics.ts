@@ -132,6 +132,11 @@ export interface AnalyticsStats {
   avg_reviews_per_pr?: number | null;
   median_comments_per_pr?: number | null;
   mean_comments_per_pr?: number | null;
+  avg_reviews_delta_pct?: string | null;
+  median_comments_delta_pct?: string | null;
+  mean_comments_delta_pct?: string | null;
+  bugs_delta_pct?: string | null;
+  addressed_rate_delta_pct?: string | null;
   is_small_sample?: boolean;
 }
 

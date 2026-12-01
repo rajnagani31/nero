@@ -363,18 +363,28 @@ export async function fetchRepositories(
 export async function fetchAnalyticsStats(
   filters: AnalyticsFilterState,
   signal?: AbortSignal
-): Promise<AnalyticsStats> {
+): Promise<AnalyticsStats | null> {
   const query = buildAnalyticsQueryParams(filters);
   const data = await requestJson<unknown>(
     `/api/analytics/stats?${query.toString()}`,
     signal
   );
 
+  if (data === null || data === undefined) {
+    return null;
+  }
+
   if (!isRecord(data) || typeof data.total_prs !== "number") {
     throw new ApiError(500, "Invalid analytics stats response from server", data);
   }
 
-  return data as unknown as AnalyticsStats;
+  const stats = data as unknown as AnalyticsStats;
+  const hasAnyActivity =
+    stats.total_prs > 0 ||
+    stats.total_reviews > 0 ||
+    stats.bugs_caught > 0;
+
+  return hasAnyActivity ? stats : null;
 }
 
 export async function fetchAnalyticsCharts(
