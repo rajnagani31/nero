@@ -172,9 +172,14 @@ export const AnalyticsPage: React.FC = () => {
             onRetry={retryAnalytics}
           />
           <BugsCaughtPanel
+            filters={filters}
             series={charts.bugs_caught.series}
             breakdown={charts.bugs_caught.breakdown}
-            severityBreakdown={charts.bugs_caught.severity_breakdown}
+            severityBreakdown={
+              charts.bugs_caught.severity_breakdown ??
+              charts.bugs_caught.severity
+            }
+            onRetry={retryAnalytics}
           />
           <MergeTimePanel
             series={charts.avg_merge_time.series}
