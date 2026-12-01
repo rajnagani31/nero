@@ -182,8 +182,12 @@ export const AnalyticsPage: React.FC = () => {
             onRetry={retryAnalytics}
           />
           <MergeTimePanel
+            filters={filters}
             series={charts.avg_merge_time.series}
             breakdown={charts.avg_merge_time.breakdown}
+            periodAverage={charts.avg_merge_time.period_average}
+            deltaPct={charts.avg_merge_time.delta_pct}
+            onRetry={retryAnalytics}
           />
           <TopContributorsPanel
             series={charts.top_contributors.series}
