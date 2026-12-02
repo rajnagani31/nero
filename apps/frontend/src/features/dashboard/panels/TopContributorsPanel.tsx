@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import {
   Bar,
   BarChart,
+  CartesianGrid,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -25,10 +26,16 @@ function isBotContributor(handle: string): boolean {
 
 export const TopContributorsPanel: React.FC<TopContributorsPanelProps> =
   React.memo(({ series, breakdown, onRetry }) => {
-    const safeSeries = useMemo(
-      () => (Array.isArray(series) ? series : []),
-      [series]
-    );
+    const safeSeries = useMemo(() => {
+      const raw = Array.isArray(series) ? series : [];
+      return raw.map((pt) => ({
+        ...pt,
+        value:
+          typeof pt.value === "number" && Number.isFinite(pt.value)
+            ? pt.value
+            : 0,
+      }));
+    }, [series]);
 
     const humanContributors = useMemo(() => {
       const raw = Array.isArray(breakdown) ? breakdown : [];
@@ -117,7 +124,7 @@ export const TopContributorsPanel: React.FC<TopContributorsPanelProps> =
           ) : undefined
         }
       >
-        <div className="h-[200px] w-full flex items-center gap-2">
+        <div className="h-[180px] w-full flex items-center gap-2">
           <div
             className="text-[10px] font-mono uppercase tracking-widest text-[var(--greptile-text-muted)] whitespace-nowrap select-none"
             style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
@@ -130,22 +137,24 @@ export const TopContributorsPanel: React.FC<TopContributorsPanelProps> =
                 data={safeSeries}
                 margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
               >
+                <CartesianGrid vertical={false} stroke="#1f1f1f" />
                 <XAxis
                   dataKey="label"
                   stroke="#5A5A5A"
-                  fontSize={11}
+                  fontSize={10}
                   tickLine={false}
-                  axisLine={{ stroke: "#262626" }}
+                  axisLine={{ stroke: "#2a2a2a" }}
                 />
                 <YAxis
                   stroke="#5A5A5A"
                   fontSize={11}
                   tickLine={false}
-                  axisLine={{ stroke: "#262626" }}
+                  axisLine={false}
                   allowDecimals={false}
                 />
                 <Tooltip
-                  cursor={{ fill: "rgba(255, 255, 255, 0.04)" }}
+                  shared
+                  cursor={{ fill: "rgba(255, 255, 255, 0.05)" }}
                   content={({ active, payload, label }) => {
                     if (!active || !payload?.length) return null;
                     return (
@@ -153,7 +162,7 @@ export const TopContributorsPanel: React.FC<TopContributorsPanelProps> =
                         <div className="text-[var(--greptile-text-muted)]">
                           {label}
                         </div>
-                        <div className="text-[var(--greptile-text-primary)] font-semibold">
+                        <div className="text-[var(--greptile-text-primary)] font-semibold tabular-nums">
                           {payload[0].value ?? 0} merged PRs
                         </div>
                       </div>
@@ -164,7 +173,7 @@ export const TopContributorsPanel: React.FC<TopContributorsPanelProps> =
                   dataKey="value"
                   fill="#FFFFFF"
                   radius={[0, 0, 0, 0]}
-                  maxBarSize={28}
+                  barSize={10}
                 />
               </BarChart>
             </ResponsiveContainer>

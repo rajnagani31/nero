@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   Bar,
   BarChart,
+  CartesianGrid,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -118,15 +119,20 @@ export const BugsCaughtPanel: React.FC<BugsCaughtPanelProps> = React.memo(
       };
     }, [filters, selectedSeverities, usingDefault, retryToken]);
 
-    const activeSeries = useMemo(
-      () =>
-        usingDefault
-          ? Array.isArray(series)
-            ? series
-            : []
-          : customData?.series ?? [],
-      [usingDefault, series, customData]
-    );
+    const activeSeries = useMemo(() => {
+      const raw = usingDefault
+        ? Array.isArray(series)
+          ? series
+          : []
+        : customData?.series ?? [];
+      return raw.map((pt) => ({
+        ...pt,
+        value:
+          typeof pt.value === "number" && Number.isFinite(pt.value)
+            ? pt.value
+            : 0,
+      }));
+    }, [usingDefault, series, customData]);
 
     const activeBreakdown = useMemo(
       () =>
@@ -331,7 +337,7 @@ export const BugsCaughtPanel: React.FC<BugsCaughtPanelProps> = React.memo(
           </div>
         }
       >
-        <div className="h-[200px] w-full flex items-center gap-2">
+        <div className="h-[180px] w-full flex items-center gap-2">
           <div
             className="text-[10px] font-mono uppercase tracking-widest text-[var(--greptile-text-muted)] whitespace-nowrap select-none"
             style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
@@ -344,22 +350,24 @@ export const BugsCaughtPanel: React.FC<BugsCaughtPanelProps> = React.memo(
                 data={activeSeries}
                 margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
               >
+                <CartesianGrid vertical={false} stroke="#1f1f1f" />
                 <XAxis
                   dataKey="label"
                   stroke="#5A5A5A"
-                  fontSize={11}
+                  fontSize={10}
                   tickLine={false}
-                  axisLine={{ stroke: "#262626" }}
+                  axisLine={{ stroke: "#2a2a2a" }}
                 />
                 <YAxis
                   stroke="#5A5A5A"
                   fontSize={11}
                   tickLine={false}
-                  axisLine={{ stroke: "#262626" }}
+                  axisLine={false}
                   allowDecimals={false}
                 />
                 <Tooltip
-                  cursor={{ fill: "rgba(255, 255, 255, 0.04)" }}
+                  shared
+                  cursor={{ fill: "rgba(255, 255, 255, 0.05)" }}
                   content={({ active, payload, label }) => {
                     if (!active || !payload?.length) return null;
                     return (
@@ -395,7 +403,7 @@ export const BugsCaughtPanel: React.FC<BugsCaughtPanelProps> = React.memo(
                       stackId="bugs"
                       fill={sev.color}
                       radius={[0, 0, 0, 0]}
-                      maxBarSize={28}
+                      barSize={10}
                     />
                   ))
                 ) : (
@@ -403,7 +411,7 @@ export const BugsCaughtPanel: React.FC<BugsCaughtPanelProps> = React.memo(
                     dataKey="value"
                     fill="#FFFFFF"
                     radius={[0, 0, 0, 0]}
-                    maxBarSize={28}
+                    barSize={10}
                   />
                 )}
               </BarChart>

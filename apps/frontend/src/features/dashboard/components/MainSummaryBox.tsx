@@ -29,16 +29,6 @@ interface SummaryMetricItem {
   subtitle: string;
 }
 
-function formatRatio(value: number | null | undefined, fallback?: number): string {
-  if (typeof value === "number" && Number.isFinite(value)) {
-    return value.toFixed(1);
-  }
-  if (typeof fallback === "number" && Number.isFinite(fallback)) {
-    return fallback.toFixed(1);
-  }
-  return "—";
-}
-
 function resolveDeltaTone(
   delta: string | null | undefined,
   lowerIsBetter = false
@@ -60,54 +50,44 @@ function resolveDeltaTone(
 }
 
 function buildPrReviewMetrics(stats: AnalyticsStats): SummaryMetricItem[] {
-  const computedAvgReviews =
-    stats.total_prs > 0 ? stats.total_reviews / stats.total_prs : undefined;
-
   return [
     {
-      id: "prs-reviewed",
-      title: "PRs reviewed",
+      id: "total-prs",
+      title: "Total PRs",
       value: stats.total_prs,
       delta: stats.prs_delta_pct,
       deltaTone: resolveDeltaTone(stats.prs_delta_pct),
       tooltip: "Unique pull requests reviewed by Nero in this period.",
-      subtitle: "Unique PRs reviewed",
+      subtitle: "Pull requests processed in period",
     },
     {
       id: "total-reviews",
-      title: "Total reviews",
+      title: "Total Reviews",
       value: stats.total_reviews,
       delta: stats.reviews_delta_pct,
       deltaTone: resolveDeltaTone(stats.reviews_delta_pct),
       tooltip: "Total review runs completed across all commits and pushes.",
-      subtitle: "Completed review runs",
+      subtitle: "Autonomous reviews completed",
     },
     {
-      id: "avg-reviews-per-pr",
-      title: "Avg reviews / PR",
-      value: formatRatio(stats.avg_reviews_per_pr, computedAvgReviews),
-      delta: stats.avg_reviews_delta_pct ?? null,
-      deltaTone: resolveDeltaTone(stats.avg_reviews_delta_pct),
-      tooltip: "Average number of Nero review runs per reviewed pull request.",
-      subtitle: "Review runs per PR",
+      id: "avg-merge-time",
+      title: "Avg Merge Time",
+      value: stats.avg_merge_time_display || "—",
+      delta: stats.merge_time_delta_pct,
+      deltaTone: resolveDeltaTone(stats.merge_time_delta_pct, true),
+      tooltip: "Average turnaround from pull request opened to merged.",
+      subtitle: "PR open to merge turnaround",
     },
     {
-      id: "median-comments-per-pr",
-      title: "Median comments / PR",
-      value: formatRatio(stats.median_comments_per_pr),
-      delta: stats.median_comments_delta_pct ?? null,
-      deltaTone: resolveDeltaTone(stats.median_comments_delta_pct),
-      tooltip: "Median review comments posted by Nero per pull request.",
-      subtitle: "Median feedback density",
-    },
-    {
-      id: "mean-comments-per-pr",
-      title: "Mean comments / PR",
-      value: formatRatio(stats.mean_comments_per_pr),
-      delta: stats.mean_comments_delta_pct ?? null,
-      deltaTone: resolveDeltaTone(stats.mean_comments_delta_pct),
-      tooltip: "Mean review comments posted by Nero per pull request.",
-      subtitle: "Mean feedback density",
+      id: "bugs-caught",
+      title: "# of bugs caught",
+      value: stats.bugs_caught,
+      delta: stats.bugs_delta_pct ?? `in ${stats.bugs_caught_repos_count} repos`,
+      deltaTone: stats.bugs_delta_pct
+        ? resolveDeltaTone(stats.bugs_delta_pct)
+        : "neutral",
+      tooltip: "Issues caught before protected branch merge.",
+      subtitle: `Across ${stats.bugs_caught_repos_count} repositories`,
     },
   ];
 }
@@ -127,7 +107,7 @@ function buildBugSummaryMetrics(stats: AnalyticsStats): SummaryMetricItem[] {
     },
     {
       id: "addressed-rate",
-      title: "Addressed rate",
+      title: "Addressed Rate",
       value: `${Math.round(stats.addressed_rate_pct)}%`,
       delta: stats.addressed_rate_delta_pct ?? null,
       deltaTone: resolveDeltaTone(stats.addressed_rate_delta_pct),
@@ -144,8 +124,8 @@ function buildBugSummaryMetrics(stats: AnalyticsStats): SummaryMetricItem[] {
       subtitle: "Open to merge turnaround",
     },
     {
-      id: "prs-reviewed-bugs-tab",
-      title: "PRs reviewed",
+      id: "total-prs-bugs-tab",
+      title: "Total PRs",
       value: stats.total_prs,
       delta: stats.prs_delta_pct,
       deltaTone: resolveDeltaTone(stats.prs_delta_pct),
@@ -226,12 +206,7 @@ export const MainSummaryBox: React.FC<MainSummaryBoxProps> = React.memo(
             className="border-0"
           />
         ) : stats ? (
-          <div
-            className={cn(
-              "grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[var(--greptile-border)]",
-              metrics.length === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4"
-            )}
-          >
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--greptile-border)]">
             {metrics.map((metric) => (
               <KPIStatCell key={metric.id} metric={metric} />
             ))}
@@ -260,7 +235,7 @@ const KPIStatCell: React.FC<{ metric: SummaryMetricItem }> = React.memo(
 
     return (
       <div className="p-4 space-y-2 hover:bg-[var(--greptile-card-hover)] transition-colors">
-        <div className="flex items-center justify-between gap-2 text-[11px] font-mono uppercase tracking-wider text-[var(--greptile-text-muted)]">
+        <div className="flex items-center justify-between gap-2 text-xs font-mono uppercase tracking-wider text-[var(--greptile-text-muted)]">
           <span className="truncate">{metric.title}</span>
           <InfoTooltip
             text={metric.tooltip}

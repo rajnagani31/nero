@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   Bar,
   BarChart,
+  CartesianGrid,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -147,15 +148,18 @@ export const PRsReviewedPanel: React.FC<PRsReviewedPanelProps> = React.memo(
       [selectedMetric]
     );
 
-    const activeSeries = useMemo(
-      () =>
+    const activeSeries = useMemo(() => {
+      const raw =
         selectedMetric === "prs_reviewed"
           ? Array.isArray(series)
             ? series
             : []
-          : metricData?.series ?? [],
-      [selectedMetric, series, metricData]
-    );
+          : metricData?.series ?? [];
+      return raw.map((pt) => ({
+        ...pt,
+        value: typeof pt.value === "number" && Number.isFinite(pt.value) ? pt.value : 0,
+      }));
+    }, [selectedMetric, series, metricData]);
 
     const activeBreakdown = useMemo(
       () =>
@@ -349,7 +353,7 @@ export const PRsReviewedPanel: React.FC<PRsReviewedPanelProps> = React.memo(
           ) : undefined
         }
       >
-        <div className="h-[200px] w-full flex items-center gap-2">
+        <div className="h-[180px] w-full flex items-center gap-2">
           <div
             className="text-[10px] font-mono uppercase tracking-widest text-[var(--greptile-text-muted)] whitespace-nowrap select-none"
             style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
@@ -362,22 +366,24 @@ export const PRsReviewedPanel: React.FC<PRsReviewedPanelProps> = React.memo(
                 data={activeSeries}
                 margin={{ top: 8, right: 8, left: -16, bottom: 0 }}
               >
+                <CartesianGrid vertical={false} stroke="#1f1f1f" />
                 <XAxis
                   dataKey="label"
                   stroke="#5A5A5A"
-                  fontSize={11}
+                  fontSize={10}
                   tickLine={false}
-                  axisLine={{ stroke: "#262626" }}
+                  axisLine={{ stroke: "#2a2a2a" }}
                 />
                 <YAxis
                   stroke="#5A5A5A"
                   fontSize={11}
                   tickLine={false}
-                  axisLine={{ stroke: "#262626" }}
+                  axisLine={false}
                   allowDecimals={activeOption.allowDecimals}
                 />
                 <Tooltip
-                  cursor={{ fill: "rgba(255, 255, 255, 0.04)" }}
+                  shared
+                  cursor={{ fill: "rgba(255, 255, 255, 0.05)" }}
                   content={({ active, payload, label }) => {
                     if (!active || !payload?.length) return null;
                     return (
@@ -385,7 +391,7 @@ export const PRsReviewedPanel: React.FC<PRsReviewedPanelProps> = React.memo(
                         <div className="text-[var(--greptile-text-muted)]">
                           {label}
                         </div>
-                        <div className="text-[var(--greptile-text-primary)] font-semibold">
+                        <div className="text-[var(--greptile-text-primary)] font-semibold tabular-nums">
                           {payload[0].value ?? 0} {activeOption.unitLabel}
                         </div>
                       </div>
@@ -396,7 +402,7 @@ export const PRsReviewedPanel: React.FC<PRsReviewedPanelProps> = React.memo(
                   dataKey="value"
                   fill="#FFFFFF"
                   radius={[0, 0, 0, 0]}
-                  maxBarSize={28}
+                  barSize={10}
                 />
               </BarChart>
             </ResponsiveContainer>
