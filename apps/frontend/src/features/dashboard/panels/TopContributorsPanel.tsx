@@ -10,6 +10,7 @@ import {
 } from "recharts";
 import { GitBranch, Users } from "lucide-react";
 import { AnalyticsPanelShell } from "@/features/dashboard/components/AnalyticsPanelShell";
+import { BarHoverCursor } from "@/features/dashboard/components/BarHoverCursor";
 import type { ChartPoint, ContributorMetricItem } from "@/types/analytics";
 
 interface TopContributorsPanelProps {
@@ -154,7 +155,7 @@ export const TopContributorsPanel: React.FC<TopContributorsPanelProps> =
                 />
                 <Tooltip
                   shared
-                  cursor={{ fill: "rgba(255, 255, 255, 0.05)" }}
+                  cursor={<BarHoverCursor />}
                   content={({ active, payload, label }) => {
                     if (!active || !payload?.length) return null;
                     return (

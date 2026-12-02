@@ -1,5 +1,5 @@
 import React from "react";
-import { Bug, GitPullRequest } from "lucide-react";
+import { Bug, BarChart2 } from "lucide-react";
 import {
   AnalyticsEmptyState,
   AnalyticsErrorState,
@@ -25,8 +25,8 @@ interface SummaryMetricItem {
   value: string | number;
   delta?: string | null;
   deltaTone?: "positive" | "neutral" | "negative";
+  isPlainSubtext?: boolean;
   tooltip: string;
-  subtitle: string;
 }
 
 function resolveDeltaTone(
@@ -58,7 +58,6 @@ function buildPrReviewMetrics(stats: AnalyticsStats): SummaryMetricItem[] {
       delta: stats.prs_delta_pct,
       deltaTone: resolveDeltaTone(stats.prs_delta_pct),
       tooltip: "Unique pull requests reviewed by Nero in this period.",
-      subtitle: "Pull requests processed in period",
     },
     {
       id: "total-reviews",
@@ -67,7 +66,6 @@ function buildPrReviewMetrics(stats: AnalyticsStats): SummaryMetricItem[] {
       delta: stats.reviews_delta_pct,
       deltaTone: resolveDeltaTone(stats.reviews_delta_pct),
       tooltip: "Total review runs completed across all commits and pushes.",
-      subtitle: "Autonomous reviews completed",
     },
     {
       id: "avg-merge-time",
@@ -76,7 +74,6 @@ function buildPrReviewMetrics(stats: AnalyticsStats): SummaryMetricItem[] {
       delta: stats.merge_time_delta_pct,
       deltaTone: resolveDeltaTone(stats.merge_time_delta_pct, true),
       tooltip: "Average turnaround from pull request opened to merged.",
-      subtitle: "PR open to merge turnaround",
     },
     {
       id: "bugs-caught",
@@ -86,8 +83,8 @@ function buildPrReviewMetrics(stats: AnalyticsStats): SummaryMetricItem[] {
       deltaTone: stats.bugs_delta_pct
         ? resolveDeltaTone(stats.bugs_delta_pct)
         : "neutral",
+      isPlainSubtext: !stats.bugs_delta_pct,
       tooltip: "Issues caught before protected branch merge.",
-      subtitle: `Across ${stats.bugs_caught_repos_count} repositories`,
     },
   ];
 }
@@ -102,8 +99,8 @@ function buildBugSummaryMetrics(stats: AnalyticsStats): SummaryMetricItem[] {
       deltaTone: stats.bugs_delta_pct
         ? resolveDeltaTone(stats.bugs_delta_pct)
         : "neutral",
+      isPlainSubtext: !stats.bugs_delta_pct,
       tooltip: "Unique issues flagged by Nero before merge (excluding Info by default).",
-      subtitle: `Across ${stats.bugs_caught_repos_count} repositories`,
     },
     {
       id: "addressed-rate",
@@ -112,7 +109,6 @@ function buildBugSummaryMetrics(stats: AnalyticsStats): SummaryMetricItem[] {
       delta: stats.addressed_rate_delta_pct ?? null,
       deltaTone: resolveDeltaTone(stats.addressed_rate_delta_pct),
       tooltip: "Share of Nero comments resolved by follow-up commits or marked fixed.",
-      subtitle: "Feedback acted on",
     },
     {
       id: "avg-merge-time",
@@ -121,7 +117,6 @@ function buildBugSummaryMetrics(stats: AnalyticsStats): SummaryMetricItem[] {
       delta: stats.merge_time_delta_pct,
       deltaTone: resolveDeltaTone(stats.merge_time_delta_pct, true),
       tooltip: "Average turnaround from pull request opened to merged.",
-      subtitle: "Open to merge turnaround",
     },
     {
       id: "total-prs-bugs-tab",
@@ -130,7 +125,6 @@ function buildBugSummaryMetrics(stats: AnalyticsStats): SummaryMetricItem[] {
       delta: stats.prs_delta_pct,
       deltaTone: resolveDeltaTone(stats.prs_delta_pct),
       tooltip: "Unique pull requests reviewed by Nero in this period.",
-      subtitle: "Scope pull requests",
     },
   ];
 }
@@ -151,12 +145,10 @@ export const MainSummaryBox: React.FC<MainSummaryBoxProps> = React.memo(
       : [];
 
     return (
-      <section
-        aria-label="Analytics summary"
-        className="rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-card)] overflow-visible"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 border-b border-[var(--greptile-border)] bg-[var(--greptile-canvas)]">
-          <div className="flex items-center gap-1" role="tablist" aria-label="Summary view">
+      <section aria-label="Analytics summary" className="space-y-3">
+        {/* Sub-Tabs above summary box */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2" role="tablist" aria-label="Summary view">
             <button
               type="button"
               role="tab"
@@ -169,7 +161,7 @@ export const MainSummaryBox: React.FC<MainSummaryBoxProps> = React.memo(
                   : "text-[var(--greptile-text-muted)] hover:text-[var(--greptile-text-secondary)] border border-transparent hover:bg-[var(--greptile-card-hover)]"
               )}
             >
-              <GitPullRequest className="h-3.5 w-3.5 text-[var(--greptile-text-muted)]" aria-hidden="true" />
+              <BarChart2 className="h-3.5 w-3.5 text-[var(--greptile-text-muted)]" aria-hidden="true" />
               <span>PR Reviews</span>
             </button>
             <button
@@ -196,27 +188,30 @@ export const MainSummaryBox: React.FC<MainSummaryBoxProps> = React.memo(
           ) : null}
         </div>
 
-        {loading ? (
-          <AnalyticsLoadingState variant="summary" />
-        ) : error ? (
-          <AnalyticsErrorState
-            title="Failed to load summary metrics"
-            message={error.message}
-            onRetry={onRetry}
-            className="border-0"
-          />
-        ) : stats ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[var(--greptile-border)]">
-            {metrics.map((metric) => (
-              <KPIStatCell key={metric.id} metric={metric} />
-            ))}
-          </div>
-        ) : (
-          <AnalyticsEmptyState
-            message="No summary metrics available for the selected filters."
-            className="border-0"
-          />
-        )}
+        {/* Unified Single Summary Box (no vertical dividers) */}
+        <div className="rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-card)] overflow-visible">
+          {loading ? (
+            <AnalyticsLoadingState variant="summary" />
+          ) : error ? (
+            <AnalyticsErrorState
+              title="Failed to load summary metrics"
+              message={error.message}
+              onRetry={onRetry}
+              className="border-0"
+            />
+          ) : stats ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 px-6 py-5">
+              {metrics.map((metric) => (
+                <KPIStatCell key={metric.id} metric={metric} />
+              ))}
+            </div>
+          ) : (
+            <AnalyticsEmptyState
+              message="No summary metrics available for the selected filters."
+              className="border-0"
+            />
+          )}
+        </div>
       </section>
     );
   }
@@ -234,33 +229,36 @@ const KPIStatCell: React.FC<{ metric: SummaryMetricItem }> = React.memo(
           : "border-[var(--greptile-border)] bg-[var(--greptile-surface-2)] text-[var(--greptile-text-muted)]";
 
     return (
-      <div className="p-4 space-y-2 hover:bg-[var(--greptile-card-hover)] transition-colors">
-        <div className="flex items-center justify-between gap-2 text-xs font-mono uppercase tracking-wider text-[var(--greptile-text-muted)]">
-          <span className="truncate">{metric.title}</span>
+      <div className="space-y-2">
+        <div className="flex items-center gap-1.5 text-xs text-[var(--greptile-text-muted)]">
+          <span>{metric.title}</span>
           <InfoTooltip
             text={metric.tooltip}
             label={`${metric.title} info`}
-            align="right"
+            align="left"
           />
         </div>
-        <div className="flex items-baseline justify-between gap-2">
+        <div className="flex items-baseline gap-2.5">
           <div className="text-2xl font-bold font-mono tabular-nums text-[var(--greptile-text-primary)]">
             {metric.value}
           </div>
           {metric.delta ? (
-            <span
-              className={cn(
-                "px-1.5 py-0.5 rounded-[3px] text-[11px] font-mono font-medium border shrink-0",
-                deltaClassName
-              )}
-            >
-              {metric.delta}
-            </span>
+            metric.isPlainSubtext ? (
+              <span className="text-xs text-[var(--greptile-text-muted)]">
+                {metric.delta}
+              </span>
+            ) : (
+              <span
+                className={cn(
+                  "px-1.5 py-0.5 rounded-[3px] text-[11px] font-mono font-medium border shrink-0",
+                  deltaClassName
+                )}
+              >
+                {metric.delta}
+              </span>
+            )
           ) : null}
         </div>
-        <p className="text-[11px] text-[var(--greptile-text-muted)] truncate">
-          {metric.subtitle}
-        </p>
       </div>
     );
   }

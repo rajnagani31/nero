@@ -14,6 +14,7 @@ import {
   GitPullRequest,
 } from "lucide-react";
 import { AnalyticsPanelShell } from "@/features/dashboard/components/AnalyticsPanelShell";
+import { BarHoverCursor } from "@/features/dashboard/components/BarHoverCursor";
 import { PanelDropdown } from "@/features/dashboard/components/PanelDropdown";
 import { fetchAnalyticsCharts } from "@/services/analyticsApi";
 import type {
@@ -383,7 +384,7 @@ export const PRsReviewedPanel: React.FC<PRsReviewedPanelProps> = React.memo(
                 />
                 <Tooltip
                   shared
-                  cursor={{ fill: "rgba(255, 255, 255, 0.05)" }}
+                  cursor={<BarHoverCursor />}
                   content={({ active, payload, label }) => {
                     if (!active || !payload?.length) return null;
                     return (
