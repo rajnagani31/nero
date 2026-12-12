@@ -24,6 +24,7 @@ from .bucketing import (
     resolve_effective_granularity,
     resolve_previous_period_range,
 )
+from .bugs_metrics import build_bugs_caught_panel
 from .review_metrics import build_prs_reviewed_panel, compute_pr_review_metrics
 
 
@@ -190,12 +191,19 @@ class AnalyticsService:
             effective_granularity,
             repo_map,
         )
+        bugs_caught_panel = build_bugs_caught_panel(
+            self.repo,
+            filters,
+            buckets,
+            effective_granularity,
+            repo_map,
+        )
 
         return AnalyticsChartsResponse(
             period=filters.period or "month",
             group_by=effective_granularity.value,
             prs_reviewed=prs_reviewed_panel,
-            bugs_caught=BugsCaughtPanelData(series=list(empty_series)),
+            bugs_caught=bugs_caught_panel,
             avg_merge_time=AvgMergeTimePanelData(series=list(empty_series)),
             top_contributors=TopContributorsPanelData(series=list(empty_series)),
             addressed_rate=AddressedRatePanelData(series=list(empty_series)),

@@ -11,6 +11,7 @@ from apps.backend.agents.pr_reviewer_agent.apps.code_reviewer.model.repository i
     Repository,
 )
 from apps.backend.agents.pr_reviewer_agent.apps.code_reviewer.model.review_finding import (
+    FindingSeverityEnum,
     ReviewFinding,
 )
 from apps.backend.agents.pr_reviewer_agent.apps.code_reviewer.model.review_job import (
@@ -138,6 +139,27 @@ class AnalyticsRepository:
             return [(pr, int(cnt)) for pr, cnt in rows]
         except SQLAlchemyError as exc:
             raise AnalyticsQueryError("Failed to query PR comment leaderboard") from exc
+
+    def list_findings_with_pr(
+        self,
+        filters: BaseWorkspaceFilter,
+        severities: list[str],
+    ) -> list[tuple[ReviewFinding, ReviewReport, PullRequest]]:
+        """Return ReviewFinding rows filtered by severity and workspace scope."""
+        if not severities:
+            return []
+        try:
+            severity_enums = [FindingSeverityEnum(s) for s in severities]
+            query = (
+                self.db.query(ReviewFinding, ReviewReport, PullRequest)
+                .join(ReviewReport, ReviewFinding.report_id == ReviewReport.id)
+                .join(PullRequest, ReviewReport.pr_id == PullRequest.id)
+                .filter(ReviewFinding.severity.in_(severity_enums))
+            )
+            query = apply_workspace_scope(query, PullRequest, filters)
+            return query.order_by(ReviewFinding.created_at.asc()).all()
+        except SQLAlchemyError as exc:
+            raise AnalyticsQueryError("Failed to query review findings") from exc
 
     def list_merged_pull_requests(self, filters: BaseWorkspaceFilter) -> list[PullRequest]:
         try:
