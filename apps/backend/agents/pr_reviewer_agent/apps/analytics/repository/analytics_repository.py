@@ -1,10 +1,11 @@
-from sqlalchemy import desc, func
+from sqlalchemy import String, cast, desc, func
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from apps.backend.shared.filters import BaseWorkspaceFilter
 from apps.backend.shared.query_helpers import apply_workspace_scope
 from apps.backend.agents.pr_reviewer_agent.apps.code_reviewer.model.pull_request import (
+    PRStateEnum,
     PullRequest,
 )
 from apps.backend.agents.pr_reviewer_agent.apps.code_reviewer.model.repository import (
@@ -23,9 +24,11 @@ from apps.backend.agents.pr_reviewer_agent.apps.code_reviewer.model.review_repor
 )
 from ..core.exceptions import AnalyticsQueryError
 
-_COMPLETED_REVIEW_STATUSES = (
-    ReviewJobStatusEnum.SUCCEEDED,
-    ReviewJobStatusEnum.PARTIALLY_SUCCEEDED,
+_COMPLETED_REVIEW_STATUS_VALUES = (
+    ReviewJobStatusEnum.SUCCEEDED.name,
+    ReviewJobStatusEnum.SUCCEEDED.value,
+    ReviewJobStatusEnum.PARTIALLY_SUCCEEDED.name,
+    ReviewJobStatusEnum.PARTIALLY_SUCCEEDED.value,
 )
 
 
@@ -66,7 +69,7 @@ class AnalyticsRepository:
             query = (
                 self.db.query(ReviewJob.pr_id)
                 .join(PullRequest, ReviewJob.pr_id == PullRequest.id)
-                .filter(ReviewJob.status.in_(_COMPLETED_REVIEW_STATUSES))
+                .filter(cast(ReviewJob.status, String).in_(_COMPLETED_REVIEW_STATUS_VALUES))
                 .distinct()
             )
             query = apply_workspace_scope(query, PullRequest, filters)
@@ -80,7 +83,7 @@ class AnalyticsRepository:
             query = (
                 self.db.query(ReviewJob)
                 .join(PullRequest, ReviewJob.pr_id == PullRequest.id)
-                .filter(ReviewJob.status.in_(_COMPLETED_REVIEW_STATUSES))
+                .filter(cast(ReviewJob.status, String).in_(_COMPLETED_REVIEW_STATUS_VALUES))
             )
             query = apply_workspace_scope(query, PullRequest, filters)
             return int(query.count())
@@ -95,7 +98,7 @@ class AnalyticsRepository:
             query = (
                 self.db.query(ReviewJob, PullRequest)
                 .join(PullRequest, ReviewJob.pr_id == PullRequest.id)
-                .filter(ReviewJob.status.in_(_COMPLETED_REVIEW_STATUSES))
+                .filter(cast(ReviewJob.status, String).in_(_COMPLETED_REVIEW_STATUS_VALUES))
             )
             query = apply_workspace_scope(query, PullRequest, filters)
             return query.all()
@@ -164,6 +167,7 @@ class AnalyticsRepository:
     def list_merged_pull_requests(self, filters: BaseWorkspaceFilter) -> list[PullRequest]:
         try:
             query = self.db.query(PullRequest).filter(
+                PullRequest.state == PRStateEnum.MERGED,
                 PullRequest.merged_at.isnot(None),
                 PullRequest.created_at.isnot(None),
             )

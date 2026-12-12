@@ -9,6 +9,7 @@ from .bucketing import (
     resolve_previous_period_range,
 )
 from .bugs_metrics import build_bugs_caught_panel
+from .merge_metrics import build_avg_merge_time_panel
 from .review_metrics import (
     PrReviewMetricsSnapshot,
     build_prs_reviewed_panel,
@@ -20,6 +21,7 @@ __all__ = [
     "PrReviewMetricsSnapshot",
     "TimeBucket",
     "bucket_key_for_datetime",
+    "build_avg_merge_time_panel",
     "build_bugs_caught_panel",
     "build_prs_reviewed_panel",
     "build_time_buckets",

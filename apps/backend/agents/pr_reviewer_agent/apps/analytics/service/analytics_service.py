@@ -25,6 +25,7 @@ from .bucketing import (
     resolve_previous_period_range,
 )
 from .bugs_metrics import build_bugs_caught_panel
+from .merge_metrics import build_avg_merge_time_panel
 from .review_metrics import build_prs_reviewed_panel, compute_pr_review_metrics
 
 
@@ -198,13 +199,22 @@ class AnalyticsService:
             effective_granularity,
             repo_map,
         )
+        prev_filter = self._build_previous_filter(filters)
+        avg_merge_time_panel = build_avg_merge_time_panel(
+            self.repo,
+            filters,
+            prev_filter,
+            buckets,
+            effective_granularity,
+            repo_map,
+        )
 
         return AnalyticsChartsResponse(
             period=filters.period or "month",
             group_by=effective_granularity.value,
             prs_reviewed=prs_reviewed_panel,
             bugs_caught=bugs_caught_panel,
-            avg_merge_time=AvgMergeTimePanelData(series=list(empty_series)),
+            avg_merge_time=avg_merge_time_panel,
             top_contributors=TopContributorsPanelData(series=list(empty_series)),
             addressed_rate=AddressedRatePanelData(series=list(empty_series)),
             comment_ratings=CommentRatingsData(),
