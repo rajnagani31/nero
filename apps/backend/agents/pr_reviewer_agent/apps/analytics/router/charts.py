@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from apps.backend.shared.auth import UserPrincipal, get_current_user_from_token
-from ..schema import AnalyticsFilterParams, AnalyticsChartsResponse
+from ..core.exceptions import AnalyticsError
+from ..schema import AnalyticsChartsResponse, AnalyticsFilterParams
 from ..service import AnalyticsService
 from .deps import get_analytics_service
 
@@ -17,4 +18,10 @@ async def get_analytics_charts(
     """
     Retrieve timeseries datasets for the 6 interactive dashboard panels.
     """
-    return service.get_charts(filters)
+    try:
+        return service.get_charts(filters)
+    except AnalyticsError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={"error_code": exc.error_code, "message": exc.message},
+        ) from exc

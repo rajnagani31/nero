@@ -220,6 +220,9 @@ function extractFastApiErrorMessage(detail: unknown, status: number): string {
   if (typeof detail === "string" && detail.trim()) {
     return detail.trim();
   }
+  if (isRecord(detail) && typeof detail.message === "string" && detail.message.trim()) {
+    return detail.message.trim();
+  }
   if (Array.isArray(detail) && detail.length > 0) {
     const messages = detail
       .map((entry) => {
