@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 import pytest
-from sqlalchemy import BigInteger, Column, MetaData, Table, create_engine
+from sqlalchemy import BigInteger, Column, Table, create_engine
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.ext.compiler import compiles
 from sqlalchemy.orm import sessionmaker
@@ -19,6 +19,11 @@ from apps.backend.agents.pr_reviewer_agent.apps.code_reviewer.model.review_job i
 )
 from apps.backend.agents.pr_reviewer_agent.apps.code_reviewer.model.review_report import (
     ReviewReport,
+)
+from apps.backend.agents.pr_reviewer_agent.apps.code_reviewer.model.review_finding import (
+    FindingCategoryEnum,
+    FindingSeverityEnum,
+    ReviewFinding,
 )
 from apps.backend.agents.pr_reviewer_agent.apps.analytics.schema import (
     AnalyticsFilterParams,
@@ -45,6 +50,7 @@ def db_session():
         PullRequest.__table__,
         ReviewJob.__table__,
         ReviewReport.__table__,
+        ReviewFinding.__table__,
     ]
     Base.metadata.create_all(bind=engine, tables=tables)
     SessionLocal = sessionmaker(bind=engine)
@@ -99,15 +105,23 @@ def _seed_sample_data(db):
         target_branch="develop",
         url="https://github.com/raj/nero/pull/5",
         created_at=now - timedelta(days=40),
-        merged_at=now - timedelta(days=38),
+        merged_at=now - timedelta(days=34),
     )
     db.add_all([pr1, pr2, pr_prev])
 
+    # pr1 has 2 succeeded reviews (tests deduplication + avg_reviews_per_pr = 2.0)
+    # pr2 has only a failed review (excluded from reviewed PRs)
     job1 = ReviewJob(
         id=1,
         pr_id=1,
         status=ReviewJobStatusEnum.SUCCEEDED,
         queued_at=now - timedelta(days=5),
+    )
+    job1_rerun = ReviewJob(
+        id=4,
+        pr_id=1,
+        status=ReviewJobStatusEnum.SUCCEEDED,
+        queued_at=now - timedelta(days=4),
     )
     job2 = ReviewJob(
         id=2,
@@ -121,7 +135,7 @@ def _seed_sample_data(db):
         status=ReviewJobStatusEnum.SUCCEEDED,
         queued_at=now - timedelta(days=40),
     )
-    db.add_all([job1, job2, job_prev])
+    db.add_all([job1, job1_rerun, job2, job_prev])
 
     rep1 = ReviewReport(
         id=1,
@@ -131,40 +145,97 @@ def _seed_sample_data(db):
         model_info_json={},
         created_at=now - timedelta(days=5),
     )
-    db.add(rep1)
+    rep_prev = ReviewReport(
+        id=2,
+        pr_id=3,
+        risk_score=2.0,
+        totals_json={"bug": 1, "critical": 0, "high": 0},
+        model_info_json={},
+        created_at=now - timedelta(days=40),
+    )
+    db.add_all([rep1, rep_prev])
+
+    # 3 findings on pr1, 1 finding on pr_prev
+    findings = [
+        ReviewFinding(
+            id=1,
+            report_id=1,
+            file_path="a.py",
+            line_start=1,
+            severity=FindingSeverityEnum.CRITICAL,
+            category=FindingCategoryEnum.BUG,
+            title="Bug 1",
+            summary="Bug 1 summary",
+        ),
+        ReviewFinding(
+            id=2,
+            report_id=1,
+            file_path="b.py",
+            line_start=2,
+            severity=FindingSeverityEnum.MEDIUM,
+            category=FindingCategoryEnum.BUG,
+            title="Bug 2",
+            summary="Bug 2 summary",
+        ),
+        ReviewFinding(
+            id=3,
+            report_id=1,
+            file_path="c.py",
+            line_start=3,
+            severity=FindingSeverityEnum.LOW,
+            category=FindingCategoryEnum.STYLE,
+            title="Style 1",
+            summary="Style summary",
+        ),
+        ReviewFinding(
+            id=4,
+            report_id=2,
+            file_path="old.py",
+            line_start=1,
+            severity=FindingSeverityEnum.LOW,
+            category=FindingCategoryEnum.BUG,
+            title="Old bug",
+            summary="Old summary",
+        ),
+    ]
+    db.add_all(findings)
     db.commit()
 
 
-def test_stats_applies_repo_and_author_scope_against_sqlite(db_session):
+def test_stats_computes_shared_summary_metrics_and_deltas(db_session):
     _seed_sample_data(db_session)
     service = AnalyticsService(db_session)
 
-    # All repos, last 30d -> pr1 and pr2, only job1 succeeded, rep1 has 3 bugs
-    all_stats = service.get_stats(AnalyticsFilterParams(period="last_30d"))
-    assert all_stats.total_prs == 2
-    assert all_stats.total_reviews == 1
-    assert all_stats.bugs_caught == 3
-    assert all_stats.bugs_caught_repos_count == 1
-    assert all_stats.prs_delta_pct == "+100%"
-    assert all_stats.reviews_delta_pct == "±0%"
-    assert all_stats.is_small_sample is True
+    # Current 30d: pr1 reviewed twice (total_prs=1, total_reviews=2, avg=2.0, comments=3.0)
+    # Prior 30d: pr_prev reviewed once (total_prs=1, total_reviews=1, avg=1.0, comments=1.0)
+    stats = service.get_stats(AnalyticsFilterParams(period="last_30d"))
+    assert stats is not None
+    assert stats.total_prs == 1
+    assert stats.total_reviews == 2
+    assert stats.avg_reviews_per_pr == 2.0
+    assert stats.median_comments_per_pr == 3.0
+    assert stats.mean_comments_per_pr == 3.0
+    assert stats.prs_delta_pct == "±0%"
+    assert stats.reviews_delta_pct == "+100%"
+    assert stats.avg_reviews_delta_pct == "+100%"
+    assert stats.median_comments_delta_pct == "+200%"
+    assert stats.mean_comments_delta_pct == "+200%"
+    assert stats.bugs_caught == 3
+    assert stats.bugs_delta_pct == "+200%"
+    assert stats.merge_time_delta_pct == "-67%"
+    assert stats.is_small_sample is True
 
-    # Filter to repo 2 (alice) -> pr2 only, 0 succeeded reviews, 0 bugs
+    # Filter to repo 2 (only failed review job, no activity) -> returns None
     repo2_stats = service.get_stats(
         AnalyticsFilterParams(period="last_30d", repo_ids="2")
     )
-    assert repo2_stats.total_prs == 1
-    assert repo2_stats.total_reviews == 0
-    assert repo2_stats.bugs_caught == 0
+    assert repo2_stats is None
 
 
-def test_stats_returns_zeros_without_mock_fallback_when_empty(db_session):
+def test_stats_returns_none_when_period_has_no_data(db_session):
     service = AnalyticsService(db_session)
     stats = service.get_stats(AnalyticsFilterParams(period="last_30d"))
-    assert stats.total_prs == 0
-    assert stats.total_reviews == 0
-    assert stats.bugs_caught == 0
-    assert stats.is_small_sample is False
+    assert stats is None
 
 
 def test_charts_buckets_represent_gaps_as_none(db_session):

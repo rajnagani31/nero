@@ -64,6 +64,16 @@ def test_get_analytics_stats(client):
     assert data["bugs_caught"] == 17
 
 
+def test_get_analytics_stats_empty_returns_null(client):
+    mock_service = MagicMock()
+    mock_service.get_stats.return_value = None
+    app.dependency_overrides[get_analytics_service] = lambda: mock_service
+
+    response = client.get("/api/analytics/stats?period=month")
+    assert response.status_code == 200
+    assert response.json() is None
+
+
 def test_get_analytics_stats_typed_filter_error(client):
     mock_service = MagicMock()
     mock_service.get_stats.side_effect = InvalidAnalyticsFilterError("Invalid repository ID")

@@ -1,4 +1,4 @@
-from sqlalchemy import desc
+from sqlalchemy import desc, func
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
@@ -10,6 +10,9 @@ from apps.backend.agents.pr_reviewer_agent.apps.code_reviewer.model.pull_request
 from apps.backend.agents.pr_reviewer_agent.apps.code_reviewer.model.repository import (
     Repository,
 )
+from apps.backend.agents.pr_reviewer_agent.apps.code_reviewer.model.review_finding import (
+    ReviewFinding,
+)
 from apps.backend.agents.pr_reviewer_agent.apps.code_reviewer.model.review_job import (
     ReviewJob,
     ReviewJobStatusEnum,
@@ -19,11 +22,16 @@ from apps.backend.agents.pr_reviewer_agent.apps.code_reviewer.model.review_repor
 )
 from ..core.exceptions import AnalyticsQueryError
 
+_COMPLETED_REVIEW_STATUSES = (
+    ReviewJobStatusEnum.SUCCEEDED,
+    ReviewJobStatusEnum.PARTIALLY_SUCCEEDED,
+)
+
 
 class AnalyticsRepository:
     """
     Database access layer for analytics queries.
-    Applies workspace scope consistently across PullRequest, ReviewJob, and ReviewReport.
+    Applies workspace scope consistently across PullRequest, ReviewJob, ReviewReport, and ReviewFinding.
     """
 
     def __init__(self, db: Session) -> None:
@@ -51,25 +59,48 @@ class AnalyticsRepository:
         except SQLAlchemyError as exc:
             raise AnalyticsQueryError("Failed to query pull requests") from exc
 
-    def count_pull_requests(self, filters: BaseWorkspaceFilter) -> int:
+    def list_reviewed_pr_ids(self, filters: BaseWorkspaceFilter) -> list[int]:
+        """Return deduplicated PR IDs with at least one completed review (excluding failed/canceled)."""
         try:
-            query = self.db.query(PullRequest)
+            query = (
+                self.db.query(ReviewJob.pr_id)
+                .join(PullRequest, ReviewJob.pr_id == PullRequest.id)
+                .filter(ReviewJob.status.in_(_COMPLETED_REVIEW_STATUSES))
+                .distinct()
+            )
             query = apply_workspace_scope(query, PullRequest, filters)
-            return int(query.count())
+            return [int(row[0]) for row in query.all()]
         except SQLAlchemyError as exc:
-            raise AnalyticsQueryError("Failed to count pull requests") from exc
+            raise AnalyticsQueryError("Failed to query reviewed pull requests") from exc
 
-    def count_succeeded_reviews(self, filters: BaseWorkspaceFilter) -> int:
+    def count_completed_reviews(self, filters: BaseWorkspaceFilter) -> int:
+        """Count total completed review runs across pushes/commits (excluding failed/canceled)."""
         try:
             query = (
                 self.db.query(ReviewJob)
                 .join(PullRequest, ReviewJob.pr_id == PullRequest.id)
-                .filter(ReviewJob.status == ReviewJobStatusEnum.SUCCEEDED)
+                .filter(ReviewJob.status.in_(_COMPLETED_REVIEW_STATUSES))
             )
             query = apply_workspace_scope(query, PullRequest, filters)
             return int(query.count())
         except SQLAlchemyError as exc:
             raise AnalyticsQueryError("Failed to count review jobs") from exc
+
+    def count_findings_by_pr(self, pr_ids: list[int]) -> dict[int, int]:
+        """Count total ReviewFinding comments grouped by PR ID."""
+        if not pr_ids:
+            return {}
+        try:
+            rows = (
+                self.db.query(ReviewReport.pr_id, func.count(ReviewFinding.id))
+                .join(ReviewFinding, ReviewFinding.report_id == ReviewReport.id)
+                .filter(ReviewReport.pr_id.in_(pr_ids))
+                .group_by(ReviewReport.pr_id)
+                .all()
+            )
+            return {int(pr_id): int(count) for pr_id, count in rows}
+        except SQLAlchemyError as exc:
+            raise AnalyticsQueryError("Failed to count review findings per PR") from exc
 
     def list_merged_pull_requests(self, filters: BaseWorkspaceFilter) -> list[PullRequest]:
         try:
