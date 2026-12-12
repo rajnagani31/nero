@@ -317,3 +317,65 @@ def test_unsupported_filters_raise_typed_error(db_session):
             aggregation="median",
         )
         service.get_charts(bad_params)
+
+
+def test_kpi2_bugs_caught_deduplication_and_severity_filter(db_session):
+    _seed_sample_data(db_session)
+    now = datetime.now(timezone.utc)
+
+    # Add a re-review report on pr1 with a duplicate bug + an Info finding
+    rep1_rerun = ReviewReport(
+        id=3,
+        pr_id=1,
+        risk_score=3.0,
+        totals_json={"bug": 1},
+        model_info_json={},
+        created_at=now - timedelta(days=4),
+    )
+    db_session.add(rep1_rerun)
+    db_session.add_all([
+        ReviewFinding(
+            id=5,
+            report_id=3,
+            file_path="a.py",
+            line_start=1,
+            severity=FindingSeverityEnum.CRITICAL,
+            category=FindingCategoryEnum.BUG,
+            title="Bug 1",
+            summary="Duplicate across re-review",
+            created_at=now - timedelta(days=4),
+        ),
+        ReviewFinding(
+            id=6,
+            report_id=3,
+            file_path="d.py",
+            line_start=10,
+            severity=FindingSeverityEnum.INFO,
+            category=FindingCategoryEnum.DOCS,
+            title="Info note",
+            summary="Excluded by default",
+            created_at=now - timedelta(days=4),
+        ),
+    ])
+    db_session.commit()
+
+    service = AnalyticsService(db_session)
+
+    # Default severities: critical, high, medium, low (info excluded, duplicate Bug 1 counted once)
+    default_charts = service.get_charts(AnalyticsFilterParams(period="last_30d"))
+    bugs = default_charts.bugs_caught
+    assert bugs.severity_breakdown.critical == 1
+    assert bugs.severity_breakdown.medium == 1
+    assert bugs.severity_breakdown.low == 1
+    assert bugs.severity_breakdown.info == 0
+    assert bugs.top_repos[0].repo_name == "raj/nero"
+    assert bugs.top_repos[0].value == 3.0
+    assert bugs.top_repos[0].unit == " bugs"
+
+    # Explicit multi-select including info
+    info_charts = service.get_charts(
+        AnalyticsFilterParams(period="last_30d", severities="critical,info")
+    )
+    assert info_charts.bugs_caught.severity_breakdown.critical == 1
+    assert info_charts.bugs_caught.severity_breakdown.info == 1
+    assert info_charts.bugs_caught.severity_breakdown.medium == 0
