@@ -41,7 +41,16 @@ class AnalyticsFilterParams(BaseWorkspaceFilter):
         """Return active severity levels; defaults to critical, high, medium, low."""
         if not self.severities:
             return ["critical", "high", "medium", "low"]
-        parsed = [s.strip().lower() for s in self.severities.split(",") if s.strip()]
+        allowed = {"critical", "high", "medium", "low", "info"}
+        parsed: list[str] = []
+        for raw in self.severities.split(","):
+            sev = raw.strip().lower()
+            if not sev:
+                continue
+            if sev not in allowed:
+                raise ValueError(f"Unsupported severity filter: '{sev}'")
+            if sev not in parsed:
+                parsed.append(sev)
         return parsed or ["critical", "high", "medium", "low"]
 
 

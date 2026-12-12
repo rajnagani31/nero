@@ -25,6 +25,12 @@ from apps.backend.agents.pr_reviewer_agent.apps.code_reviewer.model.review_findi
     FindingSeverityEnum,
     ReviewFinding,
 )
+from apps.backend.agents.pr_reviewer_agent.apps.analytics.core.enums import (
+    Kpi1MetricEnum,
+)
+from apps.backend.agents.pr_reviewer_agent.apps.analytics.core.exceptions import (
+    InvalidAnalyticsFilterError,
+)
 from apps.backend.agents.pr_reviewer_agent.apps.analytics.schema import (
     AnalyticsFilterParams,
 )
@@ -246,3 +252,68 @@ def test_charts_buckets_represent_gaps_as_none(db_session):
     assert charts.group_by == "day"
     assert len(charts.prs_reviewed.series) >= 7
     assert all(pt.value is None for pt in charts.prs_reviewed.series)
+
+
+def test_kpi1_prs_reviewed_all_metrics_and_top_repos(db_session):
+    _seed_sample_data(db_session)
+    service = AnalyticsService(db_session)
+
+    # 1. prs_reviewed (pr1 reviewed twice -> 1 unique PR, top_repos has raj/nero with 2 reviews)
+    charts_prs = service.get_charts(
+        AnalyticsFilterParams(period="last_30d", metric=Kpi1MetricEnum.PRS_REVIEWED)
+    )
+    assert charts_prs.prs_reviewed.headline_value == 1.0
+    assert len(charts_prs.prs_reviewed.top_repos) == 1
+    assert charts_prs.prs_reviewed.top_repos[0].repo_name == "raj/nero"
+    assert charts_prs.prs_reviewed.top_repos[0].value == 2.0
+    non_null_prs = [pt.value for pt in charts_prs.prs_reviewed.series if pt.value is not None]
+    assert non_null_prs == [1.0, 1.0]
+
+    # 2. total_reviews (2 completed reviews on pr1, failed job2 excluded)
+    charts_reviews = service.get_charts(
+        AnalyticsFilterParams(period="last_30d", metric=Kpi1MetricEnum.TOTAL_REVIEWS)
+    )
+    assert charts_reviews.prs_reviewed.headline_value == 2.0
+
+    # 3. avg_reviews_per_pr (2 / 1 = 2.0) + prs_with_most_comments populated
+    charts_avg = service.get_charts(
+        AnalyticsFilterParams(period="last_30d", metric=Kpi1MetricEnum.AVG_REVIEWS_PER_PR)
+    )
+    assert charts_avg.prs_reviewed.headline_value == 2.0
+    assert len(charts_avg.prs_reviewed.prs_with_most_comments) == 1
+    assert charts_avg.prs_reviewed.prs_with_most_comments[0].pr_number == 10
+    assert charts_avg.prs_reviewed.prs_with_most_comments[0].comment_count == 3
+
+    # 4. median_comments_per_pr & mean_comments_per_pr (3.0)
+    charts_med = service.get_charts(
+        AnalyticsFilterParams(
+            period="last_30d", metric=Kpi1MetricEnum.MEDIAN_COMMENTS_PER_PR
+        )
+    )
+    charts_mean = service.get_charts(
+        AnalyticsFilterParams(
+            period="last_30d", metric=Kpi1MetricEnum.MEAN_COMMENTS_PER_PR
+        )
+    )
+    assert charts_med.prs_reviewed.headline_value == 3.0
+    assert charts_mean.prs_reviewed.headline_value == 3.0
+
+
+def test_unsupported_filters_raise_typed_error(db_session):
+    service = AnalyticsService(db_session)
+
+    with pytest.raises(InvalidAnalyticsFilterError, match="Unsupported period filter"):
+        service.get_stats(AnalyticsFilterParams(period="unknown_range"))
+
+    with pytest.raises(InvalidAnalyticsFilterError, match="Unsupported severity filter"):
+        service.get_charts(AnalyticsFilterParams(period="last_30d", severities="bogus"))
+
+    with pytest.raises(InvalidAnalyticsFilterError, match="Unsupported KPI 1 metric"):
+        bad_params = AnalyticsFilterParams.model_construct(
+            period="last_30d",
+            group_by="day",
+            tab="pr",
+            metric="nonexistent_metric",
+            aggregation="median",
+        )
+        service.get_charts(bad_params)

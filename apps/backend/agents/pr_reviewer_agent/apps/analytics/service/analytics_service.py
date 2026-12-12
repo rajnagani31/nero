@@ -24,7 +24,7 @@ from .bucketing import (
     resolve_effective_granularity,
     resolve_previous_period_range,
 )
-from .review_metrics import compute_pr_review_metrics
+from .review_metrics import build_prs_reviewed_panel, compute_pr_review_metrics
 
 
 class AnalyticsService:
@@ -41,6 +41,7 @@ class AnalyticsService:
             _ = filters.resolved_repo_ids
             _ = filters.resolved_team_ids
             _ = filters.resolved_authors
+            _ = filters.resolved_severities
             _ = filters.resolve_date_range()
         except ValueError as exc:
             raise InvalidAnalyticsFilterError(str(exc)) from exc
@@ -180,11 +181,20 @@ class AnalyticsService:
         )
         buckets = build_time_buckets(start_dt, end_dt, effective_granularity)
         empty_series = map_values_to_chart_points(buckets, {})
+        repo_map = self.repo.get_repositories_map()
+
+        prs_reviewed_panel = build_prs_reviewed_panel(
+            self.repo,
+            filters,
+            buckets,
+            effective_granularity,
+            repo_map,
+        )
 
         return AnalyticsChartsResponse(
             period=filters.period or "month",
             group_by=effective_granularity.value,
-            prs_reviewed=PRsReviewedPanelData(series=list(empty_series)),
+            prs_reviewed=prs_reviewed_panel,
             bugs_caught=BugsCaughtPanelData(series=list(empty_series)),
             avg_merge_time=AvgMergeTimePanelData(series=list(empty_series)),
             top_contributors=TopContributorsPanelData(series=list(empty_series)),

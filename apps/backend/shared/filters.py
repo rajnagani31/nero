@@ -94,9 +94,19 @@ class BaseWorkspaceFilter(BaseModel):
         """
         current = now or datetime.now(timezone.utc)
         if self.from_date or self.to_date:
-            if self.from_date and self.to_date and self.from_date > self.to_date:
+            from_dt = (
+                self.from_date.replace(tzinfo=timezone.utc)
+                if self.from_date and self.from_date.tzinfo is None
+                else self.from_date
+            )
+            to_dt = (
+                self.to_date.replace(tzinfo=timezone.utc)
+                if self.to_date and self.to_date.tzinfo is None
+                else self.to_date
+            )
+            if from_dt and to_dt and from_dt > to_dt:
                 raise ValueError("from_date must not be after to_date")
-            return self.from_date, self.to_date
+            return from_dt, to_dt
 
         period = (self.period or "month").lower()
         if period == "all":
@@ -121,6 +131,8 @@ class BaseWorkspaceFilter(BaseModel):
             return start, current
         if period == "specific_year":
             target_year = self.year or current.year
+            if target_year < 1970 or target_year > 2100:
+                raise ValueError(f"Unsupported year filter: {target_year}")
             start = datetime(target_year, 1, 1, tzinfo=timezone.utc)
             end = (
                 current
@@ -131,4 +143,4 @@ class BaseWorkspaceFilter(BaseModel):
         if period == "custom":
             raise ValueError("Custom period requires from_date and/or to_date")
 
-        return current - timedelta(days=30), current
+        raise ValueError(f"Unsupported period filter: '{self.period}'")
