@@ -1,0 +1,264 @@
+import React from "react";
+import { Bug, BarChart2 } from "lucide-react";
+import {
+  AnalyticsEmptyState,
+  AnalyticsErrorState,
+  AnalyticsLoadingState,
+} from "@/features/dashboard/components/AnalyticsStates";
+import { InfoTooltip } from "@/features/dashboard/components/InfoTooltip";
+import type { ApiError } from "@/services/analyticsApi";
+import type { AnalyticsStats, AnalyticsTab } from "@/types/analytics";
+import { cn } from "@/utils/cn";
+
+interface MainSummaryBoxProps {
+  tab: AnalyticsTab;
+  onTabChange: (tab: AnalyticsTab) => void;
+  stats: AnalyticsStats | null;
+  loading: boolean;
+  error: ApiError | Error | null;
+  onRetry: () => void;
+}
+
+interface SummaryMetricItem {
+  id: string;
+  title: string;
+  value: string | number;
+  delta?: string | null;
+  deltaTone?: "positive" | "neutral" | "negative";
+  isPlainSubtext?: boolean;
+  tooltip: string;
+}
+
+function resolveDeltaTone(
+  delta: string | null | undefined,
+  lowerIsBetter = false
+): "positive" | "neutral" | "negative" {
+  if (!delta) return "neutral";
+  const trimmed = delta.trim();
+  if (!trimmed || trimmed === "0%" || trimmed === "+0%" || trimmed === "-0%") {
+    return "neutral";
+  }
+  const isNegative = trimmed.startsWith("-");
+  const isPositive = trimmed.startsWith("+");
+  if (!isNegative && !isPositive) {
+    return "neutral";
+  }
+  if (lowerIsBetter) {
+    return isNegative ? "positive" : "negative";
+  }
+  return isPositive ? "positive" : "negative";
+}
+
+function buildPrReviewMetrics(stats: AnalyticsStats): SummaryMetricItem[] {
+  return [
+    {
+      id: "total-prs",
+      title: "Total PRs",
+      value: stats.total_prs,
+      delta: stats.prs_delta_pct,
+      deltaTone: resolveDeltaTone(stats.prs_delta_pct),
+      tooltip: "Unique pull requests reviewed by Nero in this period.",
+    },
+    {
+      id: "total-reviews",
+      title: "Total Reviews",
+      value: stats.total_reviews,
+      delta: stats.reviews_delta_pct,
+      deltaTone: resolveDeltaTone(stats.reviews_delta_pct),
+      tooltip: "Total review runs completed across all commits and pushes.",
+    },
+    {
+      id: "avg-merge-time",
+      title: "Avg Merge Time",
+      value: stats.avg_merge_time_display || "—",
+      delta: stats.merge_time_delta_pct,
+      deltaTone: resolveDeltaTone(stats.merge_time_delta_pct, true),
+      tooltip: "Average turnaround from pull request opened to merged.",
+    },
+    {
+      id: "bugs-caught",
+      title: "# of bugs caught",
+      value: stats.bugs_caught,
+      delta: stats.bugs_delta_pct ?? `in ${stats.bugs_caught_repos_count} repos`,
+      deltaTone: stats.bugs_delta_pct
+        ? resolveDeltaTone(stats.bugs_delta_pct)
+        : "neutral",
+      isPlainSubtext: !stats.bugs_delta_pct,
+      tooltip: "Issues caught before protected branch merge.",
+    },
+  ];
+}
+
+function buildBugSummaryMetrics(stats: AnalyticsStats): SummaryMetricItem[] {
+  return [
+    {
+      id: "bugs-caught",
+      title: "# of bugs caught",
+      value: stats.bugs_caught,
+      delta: stats.bugs_delta_pct ?? `in ${stats.bugs_caught_repos_count} repos`,
+      deltaTone: stats.bugs_delta_pct
+        ? resolveDeltaTone(stats.bugs_delta_pct)
+        : "neutral",
+      isPlainSubtext: !stats.bugs_delta_pct,
+      tooltip: "Unique issues flagged by Nero before merge (excluding Info by default).",
+    },
+    {
+      id: "addressed-rate",
+      title: "Addressed Rate",
+      value: `${Math.round(stats.addressed_rate_pct)}%`,
+      delta: stats.addressed_rate_delta_pct ?? null,
+      deltaTone: resolveDeltaTone(stats.addressed_rate_delta_pct),
+      tooltip: "Share of Nero comments resolved by follow-up commits or marked fixed.",
+    },
+    {
+      id: "avg-merge-time",
+      title: "Avg Merge Time",
+      value: stats.avg_merge_time_display || "—",
+      delta: stats.merge_time_delta_pct,
+      deltaTone: resolveDeltaTone(stats.merge_time_delta_pct, true),
+      tooltip: "Average turnaround from pull request opened to merged.",
+    },
+    {
+      id: "total-prs-bugs-tab",
+      title: "Total PRs",
+      value: stats.total_prs,
+      delta: stats.prs_delta_pct,
+      deltaTone: resolveDeltaTone(stats.prs_delta_pct),
+      tooltip: "Unique pull requests reviewed by Nero in this period.",
+    },
+  ];
+}
+
+export const MainSummaryBox: React.FC<MainSummaryBoxProps> = React.memo(
+  ({ tab, onTabChange, stats, loading, error, onRetry }) => {
+    const showSmallSampleHint =
+      Boolean(stats) &&
+      (Boolean(stats?.is_small_sample) ||
+        (typeof stats?.total_prs === "number" &&
+          stats.total_prs > 0 &&
+          stats.total_prs < 10));
+
+    const metrics = stats
+      ? tab === "bug"
+        ? buildBugSummaryMetrics(stats)
+        : buildPrReviewMetrics(stats)
+      : [];
+
+    return (
+      <section aria-label="Analytics summary" className="space-y-3">
+        {/* Sub-Tabs above summary box */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2" role="tablist" aria-label="Summary view">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "pr"}
+              onClick={() => onTabChange("pr")}
+              className={cn(
+                "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-none transition-colors cursor-pointer",
+                tab === "pr"
+                  ? "bg-[var(--greptile-surface-2)] text-[var(--greptile-text-primary)] border border-[var(--greptile-border)]"
+                  : "text-[var(--greptile-text-muted)] hover:text-[var(--greptile-text-secondary)] border border-transparent hover:bg-[var(--greptile-card-hover)]"
+              )}
+            >
+              <BarChart2 className="h-3.5 w-3.5 text-[var(--greptile-text-muted)]" aria-hidden="true" />
+              <span>PR Reviews</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "bug"}
+              onClick={() => onTabChange("bug")}
+              className={cn(
+                "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-none transition-colors cursor-pointer",
+                tab === "bug"
+                  ? "bg-[var(--greptile-surface-2)] text-[var(--greptile-text-primary)] border border-[var(--greptile-border)]"
+                  : "text-[var(--greptile-text-muted)] hover:text-[var(--greptile-text-secondary)] border border-transparent hover:bg-[var(--greptile-card-hover)]"
+              )}
+            >
+              <Bug className="h-3.5 w-3.5 text-[var(--greptile-text-muted)]" aria-hidden="true" />
+              <span>Bugs Caught</span>
+            </button>
+          </div>
+
+          {showSmallSampleHint && stats ? (
+            <span className="text-[11px] font-mono text-[var(--greptile-text-muted)] px-2 py-0.5 border border-[var(--greptile-border)] bg-[var(--greptile-surface-2)]">
+              Based on {stats.total_prs} {stats.total_prs === 1 ? "PR" : "PRs"}
+            </span>
+          ) : null}
+        </div>
+
+        {/* Unified Single Summary Box (no vertical dividers, matching mockup) */}
+        <div className="rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-card)] overflow-visible">
+          {loading ? (
+            <AnalyticsLoadingState variant="summary" />
+          ) : error ? (
+            <AnalyticsErrorState
+              title="Failed to load summary metrics"
+              message={error.message}
+              onRetry={onRetry}
+              className="border-0"
+            />
+          ) : stats ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+              {metrics.map((metric) => (
+                <div key={metric.id} className="px-7 py-6">
+                  <KPIStatCell metric={metric} />
+                </div>
+              ))}
+            </div>
+          ) : (
+            <AnalyticsEmptyState
+              message="No summary metrics available for the selected filters."
+              className="border-0"
+            />
+          )}
+        </div>
+      </section>
+    );
+  }
+);
+
+MainSummaryBox.displayName = "MainSummaryBox";
+
+const KPIStatCell: React.FC<{ metric: SummaryMetricItem }> = React.memo(
+  ({ metric }) => {
+    const deltaClassName =
+      metric.deltaTone === "positive"
+        ? "border-[var(--greptile-delta-border)] bg-[var(--greptile-delta-bg)] text-[var(--greptile-delta-text)]"
+        : metric.deltaTone === "negative"
+          ? "border-[var(--nero-red)]/30 bg-[var(--nero-red)]/10 text-[var(--nero-red)]"
+          : "border-[var(--greptile-border)] bg-[var(--greptile-surface-2)] text-[var(--greptile-text-muted)]";
+
+    return (
+      <div className="space-y-2">
+        <div className="text-[13px] text-[var(--greptile-text-muted)]">
+          {metric.title}
+        </div>
+        <div className="flex items-baseline gap-2.5">
+          <div className="text-[30px] leading-tight font-bold font-sans tabular-nums text-[var(--greptile-text-primary)]">
+            {metric.value}
+          </div>
+          {metric.delta ? (
+            metric.isPlainSubtext ? (
+              <span className="text-xs text-[var(--greptile-text-muted)]">
+                {metric.delta}
+              </span>
+            ) : (
+              <span
+                className={cn(
+                  "px-1.5 py-0.5 rounded-[3px] text-[11px] font-mono font-medium border shrink-0",
+                  deltaClassName
+                )}
+              >
+                {metric.delta}
+              </span>
+            )
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+);
+
+KPIStatCell.displayName = "KPIStatCell";
