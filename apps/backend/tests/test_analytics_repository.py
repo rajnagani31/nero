@@ -27,6 +27,7 @@ from apps.backend.agents.pr_reviewer_agent.apps.code_reviewer.model.review_findi
 )
 from apps.backend.agents.pr_reviewer_agent.apps.analytics.core.enums import (
     Kpi1MetricEnum,
+    MergeTimeAggregationEnum,
 )
 from apps.backend.agents.pr_reviewer_agent.apps.analytics.core.exceptions import (
     InvalidAnalyticsFilterError,
@@ -379,3 +380,105 @@ def test_kpi2_bugs_caught_deduplication_and_severity_filter(db_session):
     assert info_charts.bugs_caught.severity_breakdown.critical == 1
     assert info_charts.bugs_caught.severity_breakdown.info == 1
     assert info_charts.bugs_caught.severity_breakdown.medium == 0
+
+
+def test_kpi3_avg_merge_time_median_mean_and_strict_filtering(db_session):
+    _seed_sample_data(db_session)
+    now = datetime.now(timezone.utc)
+
+    # pr1 (repo1) is already MERGED: created 5d ago, merged 3d ago -> 2.0d
+    # Add two more merged PRs on repo2 (1.0d and 6.0d) + a closed unmerged PR
+    pr_fast = PullRequest(
+        id=4,
+        repo_id=2,
+        pr_number=40,
+        author="alice",
+        state=PRStateEnum.MERGED,
+        title="Fast merge",
+        source_branch="fix/fast",
+        target_branch="develop",
+        url="https://github.com/raj/fastapi/pull/40",
+        created_at=now - timedelta(days=3),
+        merged_at=now - timedelta(days=2),
+    )
+    pr_slow = PullRequest(
+        id=5,
+        repo_id=2,
+        pr_number=50,
+        author="bob",
+        state=PRStateEnum.MERGED,
+        title="Slow merge",
+        source_branch="feat/slow",
+        target_branch="develop",
+        url="https://github.com/raj/fastapi/pull/50",
+        created_at=now - timedelta(days=8),
+        merged_at=now - timedelta(days=2),
+    )
+    pr_closed_unmerged = PullRequest(
+        id=6,
+        repo_id=1,
+        pr_number=60,
+        author="raj",
+        state=PRStateEnum.CLOSED,
+        title="Closed without merge",
+        source_branch="chore/drop",
+        target_branch="develop",
+        url="https://github.com/raj/nero/pull/60",
+        created_at=now - timedelta(days=10),
+        merged_at=now - timedelta(days=1),  # Must still be excluded because state != MERGED
+    )
+    db_session.add_all([pr_fast, pr_slow, pr_closed_unmerged])
+    db_session.commit()
+
+    service = AnalyticsService(db_session)
+
+    # Median across [1.0, 2.0, 6.0] = 2.0d
+    median_charts = service.get_charts(
+        AnalyticsFilterParams(
+            period="last_30d",
+            group_by="day",
+            aggregation=MergeTimeAggregationEnum.MEDIAN,
+        )
+    )
+    mt_median = median_charts.avg_merge_time
+    assert mt_median.period_average == pytest.approx(2.0)
+    # Slowest repo first: raj/fastapi median([1.0, 6.0]) = 3.5d > raj/nero (2.0d)
+    assert [r.repo_name for r in mt_median.top_repos] == ["raj/fastapi", "raj/nero"]
+    assert mt_median.top_repos[0].value == pytest.approx(3.5)
+    assert mt_median.top_repos[0].unit == "d"
+    assert mt_median.top_repos[1].value == pytest.approx(2.0)
+
+    # Buckets without merges must be None (gaps)
+    non_null_points = [pt for pt in mt_median.series if pt.value is not None]
+    null_points = [pt for pt in mt_median.series if pt.value is None]
+    assert len(non_null_points) == 2
+    assert len(null_points) > 0
+
+    # Mean across [1.0, 2.0, 6.0] = 3.0d
+    mean_charts = service.get_charts(
+        AnalyticsFilterParams(
+            period="last_30d",
+            group_by="day",
+            aggregation=MergeTimeAggregationEnum.MEAN,
+        )
+    )
+    mt_mean = mean_charts.avg_merge_time
+    assert mt_mean.period_average == pytest.approx(3.0)
+    assert mt_mean.top_repos[0].repo_name == "raj/fastapi"
+    assert mt_mean.top_repos[0].value == pytest.approx(3.5)
+
+    # Previous period had pr_prev (created 40d ago, merged 34d ago -> 6.0d)
+    # Current mean 3.0d vs prev mean 6.0d -> -50%
+    assert mt_mean.delta_pct == "-50%"
+
+    # Invalid aggregation raises typed error (no silent fallback)
+    with pytest.raises(InvalidAnalyticsFilterError, match="Unsupported merge time aggregation"):
+        bad_params = AnalyticsFilterParams.model_construct(
+            period="last_30d",
+            group_by="day",
+            tab="pr",
+            metric="prs_reviewed",
+            aggregation="p99",
+        )
+        service.get_charts(bad_params)
+
