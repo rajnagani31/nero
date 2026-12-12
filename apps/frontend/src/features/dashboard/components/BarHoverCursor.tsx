@@ -13,9 +13,9 @@ export const BarHoverCursor: React.FC<BarHoverCursorProps> = ({
   y = 0,
   width = 0,
   height = 0,
-  barWidth = 14,
+  barWidth = 10,
 }) => {
-  const effectiveWidth = Math.min(barWidth, Math.max(width, barWidth));
+  const effectiveWidth = width > 0 ? Math.min(width, barWidth) : barWidth;
   const centeredX = x + (width - effectiveWidth) / 2;
 
   return (

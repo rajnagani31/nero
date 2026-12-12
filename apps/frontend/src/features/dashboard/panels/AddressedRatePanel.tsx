@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import {
   Area,
   AreaChart,
+  CartesianGrid,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -86,20 +87,18 @@ export const AddressedRatePanel: React.FC<AddressedRatePanelProps> = React.memo(
         empty={isEmpty}
         emptyMessage="No addressed rate data recorded for the selected filters."
         headline={
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold font-mono tabular-nums text-[var(--greptile-text-primary)]">
-                {resolvedHeadlinePct !== null ? `${resolvedHeadlinePct}%` : "—"}
-              </span>
-              {showCommentRatio ? (
-                <span className="text-xs font-mono text-[var(--greptile-text-muted)]">
-                  ({addressedCount} of {totalCount} comments)
-                </span>
-              ) : null}
-            </div>
+          <div className="flex items-baseline gap-3">
+            <span className="text-[30px] leading-none font-bold font-mono tabular-nums text-[var(--greptile-text-primary)]">
+              {resolvedHeadlinePct !== null ? `${resolvedHeadlinePct}%` : "—"}
+            </span>
             {deltaPts ? (
               <span className="px-1.5 py-0.5 rounded-[3px] text-[11px] font-mono font-medium border border-[var(--greptile-delta-border)] bg-[var(--greptile-delta-bg)] text-[var(--greptile-delta-text)]">
                 {deltaPts}
+              </span>
+            ) : null}
+            {showCommentRatio ? (
+              <span className="text-xs font-mono text-[var(--greptile-text-muted)]">
+                ({addressedCount} of {totalCount} comments)
               </span>
             ) : null}
           </div>
@@ -107,7 +106,7 @@ export const AddressedRatePanel: React.FC<AddressedRatePanelProps> = React.memo(
         footer={
           safeBreakdown.length > 0 ? (
             <div className="space-y-2">
-              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--greptile-text-muted)]">
+              <div className="text-[11px] font-mono tracking-wider text-[var(--greptile-text-muted)]">
                 Top repos by addressed rate
               </div>
               <div className="space-y-1">
@@ -125,19 +124,9 @@ export const AddressedRatePanel: React.FC<AddressedRatePanelProps> = React.memo(
                         {item.repo_name}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0 ml-2">
-                      <div className="w-16 h-1.5 rounded-none bg-[var(--greptile-surface-2)] overflow-hidden hidden sm:block">
-                        <div
-                          className="h-full bg-[#FFFFFF] rounded-none"
-                          style={{
-                            width: `${Math.min(100, Math.max(0, item.value))}%`,
-                          }}
-                        />
-                      </div>
-                      <span className="font-mono text-xs text-[var(--greptile-text-primary)] font-medium tabular-nums">
-                        {item.value}%
-                      </span>
-                    </div>
+                    <span className="font-mono text-xs text-[var(--greptile-text-primary)] font-medium shrink-0 ml-2 tabular-nums">
+                      {item.value}%
+                    </span>
                   </div>
                 ))}
               </div>
@@ -145,7 +134,7 @@ export const AddressedRatePanel: React.FC<AddressedRatePanelProps> = React.memo(
           ) : undefined
         }
       >
-        <div className="h-[200px] w-full flex items-center gap-2">
+        <div className="h-[180px] w-full flex items-center gap-2">
           <div
             className="text-[10px] font-mono uppercase tracking-widest text-[var(--greptile-text-muted)] whitespace-nowrap select-none"
             style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
@@ -170,6 +159,7 @@ export const AddressedRatePanel: React.FC<AddressedRatePanelProps> = React.memo(
                     <stop offset="95%" stopColor="#FFFFFF" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
+                <CartesianGrid vertical={false} stroke="#1f1f1f" />
                 <XAxis
                   dataKey="label"
                   stroke="#5A5A5A"

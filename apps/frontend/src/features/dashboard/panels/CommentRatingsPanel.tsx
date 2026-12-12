@@ -25,36 +25,23 @@ export const CommentRatingsPanel: React.FC<CommentRatingsPanelProps> =
         icon={<MessageSquare className="h-4 w-4" aria-hidden="true" />}
         tooltip="Shows how users rated Nero's review comments (upvotes, downvotes, and most upvoted comments)."
         onRetry={onRetry}
-        headerRight={
-          upvotePct !== null ? (
-            <span className="font-mono text-xs px-2 py-0.5 rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-surface-2)] text-[var(--greptile-text-primary)]">
-              {upvotePct}% Helpful
-            </span>
-          ) : undefined
-        }
         headline={
-          <div className="flex items-center gap-6 py-1 border-b border-[var(--greptile-border)]">
-            <div className="flex items-center gap-2">
-              <ThumbsUp
-                className="h-3.5 w-3.5 text-[var(--greptile-text-muted)]"
-                aria-hidden="true"
-              />
-              <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--greptile-text-muted)]">
-                UPVOTES
+          <div className="flex items-center gap-6 mb-1">
+            <div className="flex flex-col gap-1">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[var(--greptile-text-muted)]">
+                <ThumbsUp className="h-3 w-3" aria-hidden="true" />
+                <span>UPVOTES</span>
               </span>
-              <span className="text-sm font-bold font-mono tabular-nums text-[var(--greptile-text-primary)]">
+              <span className="text-xl font-bold font-mono tabular-nums text-[var(--greptile-text-primary)]">
                 {upvotes}
               </span>
             </div>
-            <div className="flex items-center gap-2">
-              <ThumbsDown
-                className="h-3.5 w-3.5 text-[var(--greptile-text-muted)]"
-                aria-hidden="true"
-              />
-              <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--greptile-text-muted)]">
-                DOWNVOTES
+            <div className="flex flex-col gap-1">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[var(--greptile-text-muted)]">
+                <ThumbsDown className="h-3 w-3" aria-hidden="true" />
+                <span>DOWNVOTES</span>
               </span>
-              <span className="text-sm font-bold font-mono tabular-nums text-[var(--greptile-text-secondary)]">
+              <span className="text-xl font-bold font-mono tabular-nums text-[var(--greptile-text-primary)]">
                 {downvotes}
               </span>
             </div>
@@ -62,7 +49,7 @@ export const CommentRatingsPanel: React.FC<CommentRatingsPanelProps> =
         }
         footer={
           <div className="space-y-2">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--greptile-text-muted)]">
+            <div className="text-[11px] font-mono tracking-wider text-[var(--greptile-text-muted)]">
               Most Upvoted Comments
             </div>
             {mostUpvoted.length > 0 ? (
@@ -99,8 +86,8 @@ export const CommentRatingsPanel: React.FC<CommentRatingsPanelProps> =
         }
       >
         {totalVotes === 0 ? (
-          <div className="h-[180px] flex items-center justify-center text-xs font-mono text-[var(--greptile-text-muted)]">
-            No comment ratings yet
+          <div className="h-[140px] flex items-center justify-center text-xs font-mono text-[var(--greptile-text-muted)]">
+            No comment ratings
           </div>
         ) : (
           <div className="h-[180px] flex flex-col justify-center space-y-4 px-1">

@@ -285,16 +285,6 @@ export const BugsCaughtPanel: React.FC<BugsCaughtPanelProps> = React.memo(
         onRetry={handleRetry}
         empty={isEmpty}
         emptyMessage="No bugs caught for the selected filters and severities."
-        headline={
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono tabular-nums text-[var(--greptile-text-primary)]">
-              {totalBugs ?? "—"}
-            </span>
-            <span className="text-xs font-mono text-[var(--greptile-text-muted)]">
-              unique bugs
-            </span>
-          </div>
-        }
         footer={
           <div className="space-y-3">
             {activeBreakdown.length > 0 ? (
@@ -326,9 +316,9 @@ export const BugsCaughtPanel: React.FC<BugsCaughtPanelProps> = React.memo(
               </div>
             ) : null}
 
-            <div className="flex justify-end">
+            <div className="flex justify-start">
               <Link
-                to="/nero/pull-requests"
+                to="/dashboard/pr-reviews"
                 className="inline-flex items-center gap-1 text-xs font-mono text-[var(--greptile-text-secondary)] hover:text-[var(--greptile-text-primary)] transition-colors"
               >
                 <span>See all bugs caught</span>
@@ -368,7 +358,7 @@ export const BugsCaughtPanel: React.FC<BugsCaughtPanelProps> = React.memo(
                 />
                 <Tooltip
                   shared
-                  cursor={<BarHoverCursor />}
+                  cursor={<BarHoverCursor barWidth={10} />}
                   content={({ active, payload, label }) => {
                     if (!active || !payload?.length) return null;
                     return (

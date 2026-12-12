@@ -68,40 +68,22 @@ export const TopContributorsPanel: React.FC<TopContributorsPanelProps> =
         title="Top contributors"
         icon={<Users className="h-4 w-4" aria-hidden="true" />}
         tooltip="Merged PRs split by PR author."
-        headerRight={
-          <span className="font-mono text-xs px-2 py-0.5 rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-surface-2)] text-[var(--greptile-text-secondary)]">
-            {humanContributors.length} Authors
-          </span>
-        }
         onRetry={onRetry}
         empty={isEmpty}
         emptyMessage="No merged PR contributions recorded for the selected filters."
-        headline={
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-bold font-mono tabular-nums text-[var(--greptile-text-primary)]">
-              {totalMerged ?? "—"}
-            </span>
-            <span className="text-xs font-mono text-[var(--greptile-text-muted)]">
-              merged PRs
-            </span>
-          </div>
-        }
         footer={
           humanContributors.length > 0 ? (
             <div className="space-y-2">
-              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--greptile-text-muted)]">
+              <div className="text-[11px] font-mono tracking-wider text-[var(--greptile-text-muted)]">
                 Top contributors
               </div>
               <div className="space-y-1">
-                {humanContributors.map((item, idx) => (
+                {humanContributors.map((item) => (
                   <div
                     key={item.handle}
                     className="flex items-center justify-between text-xs py-1 px-2 rounded-none hover:bg-[var(--greptile-card-hover)] transition-colors"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="font-mono text-[11px] text-[var(--greptile-text-muted)] w-4 shrink-0">
-                        #{idx + 1}
-                      </span>
                       <GitBranch
                         className="h-3.5 w-3.5 text-[var(--greptile-text-muted)] shrink-0"
                         aria-hidden="true"
@@ -109,11 +91,6 @@ export const TopContributorsPanel: React.FC<TopContributorsPanelProps> =
                       <span className="font-mono text-[var(--greptile-text-primary)] truncate">
                         @{item.handle}
                       </span>
-                      {item.name ? (
-                        <span className="text-[11px] text-[var(--greptile-text-muted)] truncate hidden sm:inline">
-                          {item.name}
-                        </span>
-                      ) : null}
                     </div>
                     <span className="font-mono text-xs text-[var(--greptile-text-primary)] font-medium shrink-0 ml-2 tabular-nums">
                       {item.merged_prs} PRs
@@ -155,7 +132,7 @@ export const TopContributorsPanel: React.FC<TopContributorsPanelProps> =
                 />
                 <Tooltip
                   shared
-                  cursor={<BarHoverCursor />}
+                  cursor={<BarHoverCursor barWidth={10} />}
                   content={({ active, payload, label }) => {
                     if (!active || !payload?.length) return null;
                     return (
@@ -175,6 +152,7 @@ export const TopContributorsPanel: React.FC<TopContributorsPanelProps> =
                   fill="#FFFFFF"
                   radius={[0, 0, 0, 0]}
                   barSize={10}
+                  activeBar={{ fill: "#E5E5E5" }}
                 />
               </BarChart>
             </ResponsiveContainer>

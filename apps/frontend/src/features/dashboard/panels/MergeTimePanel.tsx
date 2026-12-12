@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   Area,
   AreaChart,
+  CartesianGrid,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -209,29 +210,10 @@ export const MergeTimePanel: React.FC<MergeTimePanelProps> = React.memo(
         onRetry={handleRetry}
         empty={isEmpty}
         emptyMessage="No merged pull requests recorded for the selected filters."
-        headline={
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold font-mono tabular-nums text-[var(--greptile-text-primary)]">
-                {resolvedPeriodAverage !== null
-                  ? `${resolvedPeriodAverage.toFixed(1)}d`
-                  : "—"}
-              </span>
-              <span className="text-xs font-mono text-[var(--greptile-text-muted)]">
-                {activeOption.label.toLowerCase()} turnaround
-              </span>
-            </div>
-            {activeDelta ? (
-              <span className="px-1.5 py-0.5 rounded-[3px] text-[11px] font-mono font-medium border border-[var(--greptile-delta-border)] bg-[var(--greptile-delta-bg)] text-[var(--greptile-delta-text)]">
-                {activeDelta}
-              </span>
-            ) : null}
-          </div>
-        }
         footer={
           activeBreakdown.length > 0 ? (
             <div className="space-y-2">
-              <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--greptile-text-muted)]">
+              <div className="text-[11px] font-mono tracking-wider text-[var(--greptile-text-muted)]">
                 Top Repos by Merge Time
               </div>
               <div className="space-y-1">
@@ -250,7 +232,7 @@ export const MergeTimePanel: React.FC<MergeTimePanelProps> = React.memo(
                       </span>
                     </div>
                     <span className="font-mono text-xs text-[var(--greptile-text-primary)] font-medium shrink-0 ml-2 tabular-nums">
-                      {item.value} {item.unit ?? "d"}
+                      {item.value}{item.unit ?? "d"}
                     </span>
                   </div>
                 ))}
@@ -259,7 +241,7 @@ export const MergeTimePanel: React.FC<MergeTimePanelProps> = React.memo(
           ) : undefined
         }
       >
-        <div className="h-[200px] w-full flex items-center gap-2">
+        <div className="h-[180px] w-full flex items-center gap-2">
           <div
             className="text-[10px] font-mono uppercase tracking-widest text-[var(--greptile-text-muted)] whitespace-nowrap select-none"
             style={{ writingMode: "vertical-rl", transform: "rotate(180deg)" }}
@@ -284,6 +266,7 @@ export const MergeTimePanel: React.FC<MergeTimePanelProps> = React.memo(
                     <stop offset="95%" stopColor="#FFFFFF" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
+                <CartesianGrid vertical={false} stroke="#1f1f1f" />
                 <XAxis
                   dataKey="label"
                   stroke="#5A5A5A"
@@ -322,7 +305,7 @@ export const MergeTimePanel: React.FC<MergeTimePanelProps> = React.memo(
                     stroke="#5A5A5A"
                     strokeDasharray="3 3"
                     label={{
-                      value: "Period average",
+                      value: aggregation === "median" ? "MEDIAN" : "MEAN",
                       fill: "#8A8A8A",
                       fontSize: 10,
                       position: "insideTopRight",

@@ -188,7 +188,7 @@ export const MainSummaryBox: React.FC<MainSummaryBoxProps> = React.memo(
           ) : null}
         </div>
 
-        {/* Unified Single Summary Box (no vertical dividers) */}
+        {/* Unified Single Summary Box (no vertical dividers, matching mockup) */}
         <div className="rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-card)] overflow-visible">
           {loading ? (
             <AnalyticsLoadingState variant="summary" />
@@ -200,9 +200,11 @@ export const MainSummaryBox: React.FC<MainSummaryBoxProps> = React.memo(
               className="border-0"
             />
           ) : stats ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 px-6 py-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
               {metrics.map((metric) => (
-                <KPIStatCell key={metric.id} metric={metric} />
+                <div key={metric.id} className="px-7 py-6">
+                  <KPIStatCell metric={metric} />
+                </div>
               ))}
             </div>
           ) : (
@@ -230,16 +232,11 @@ const KPIStatCell: React.FC<{ metric: SummaryMetricItem }> = React.memo(
 
     return (
       <div className="space-y-2">
-        <div className="flex items-center gap-1.5 text-xs text-[var(--greptile-text-muted)]">
-          <span>{metric.title}</span>
-          <InfoTooltip
-            text={metric.tooltip}
-            label={`${metric.title} info`}
-            align="left"
-          />
+        <div className="text-[13px] text-[var(--greptile-text-muted)]">
+          {metric.title}
         </div>
         <div className="flex items-baseline gap-2.5">
-          <div className="text-2xl font-bold font-mono tabular-nums text-[var(--greptile-text-primary)]">
+          <div className="text-[30px] leading-tight font-bold font-sans tabular-nums text-[var(--greptile-text-primary)]">
             {metric.value}
           </div>
           {metric.delta ? (

@@ -286,70 +286,93 @@ export const PRsReviewedPanel: React.FC<PRsReviewedPanelProps> = React.memo(
           </div>
         }
         footer={
-          activeBreakdown.length > 0 || activePrLeaderboard.length > 0 ? (
-            <div className="space-y-4">
-              {activeBreakdown.length > 0 ? (
-                <div className="space-y-2">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--greptile-text-muted)]">
-                    Top repos by review count
-                  </div>
-                  <div className="space-y-1">
-                    {activeBreakdown.map((item) => (
-                      <div
-                        key={item.repo_name}
-                        className="flex items-center justify-between text-xs py-1 px-2 rounded-none hover:bg-[var(--greptile-card-hover)] transition-colors"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <FolderGit2
-                            className="h-3.5 w-3.5 text-[var(--greptile-text-muted)] shrink-0"
-                            aria-hidden="true"
-                          />
-                          <span className="font-mono text-[var(--greptile-text-secondary)] truncate">
-                            {item.repo_name}
-                          </span>
-                        </div>
-                        <span className="font-mono text-xs text-[var(--greptile-text-primary)] font-medium shrink-0 ml-2 tabular-nums">
-                          {item.value} {item.unit ?? activeOption.unitLabel}
+          selectedMetric === "prs_reviewed" || selectedMetric === "total_reviews" ? (
+            activeBreakdown.length > 0 ? (
+              <div className="space-y-2">
+                <div className="text-[11px] font-mono tracking-wider text-[var(--greptile-text-muted)]">
+                  Top Repos by Review Count
+                </div>
+                <div className="space-y-1">
+                  {activeBreakdown.map((item) => (
+                    <div
+                      key={item.repo_name}
+                      className="flex items-center justify-between text-xs py-1 px-2 rounded-none hover:bg-[var(--greptile-card-hover)] transition-colors"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <FolderGit2
+                          className="h-3.5 w-3.5 text-[var(--greptile-text-muted)] shrink-0"
+                          aria-hidden="true"
+                        />
+                        <span className="font-mono text-[var(--greptile-text-secondary)] truncate">
+                          {item.repo_name}
                         </span>
                       </div>
-                    ))}
-                  </div>
+                      <span className="font-mono text-xs text-[var(--greptile-text-primary)] font-medium shrink-0 ml-2 tabular-nums">
+                        {item.value}
+                      </span>
+                    </div>
+                  ))}
                 </div>
-              ) : null}
-
-              {activePrLeaderboard.length > 0 ? (
-                <div className="space-y-2">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[var(--greptile-text-muted)]">
-                    PRs With Most Comments
-                  </div>
-                  <div className="space-y-1">
-                    {activePrLeaderboard.map((pr) => (
-                      <div
-                        key={`${pr.repo_name}-${pr.pr_number}`}
-                        className="flex items-center justify-between gap-2 text-xs py-1 px-2 rounded-none hover:bg-[var(--greptile-card-hover)] transition-colors"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <GitPullRequest
-                            className="h-3.5 w-3.5 text-[var(--greptile-text-muted)] shrink-0"
-                            aria-hidden="true"
-                          />
-                          <div className="min-w-0">
-                            <div className="text-[var(--greptile-text-primary)] truncate">
-                              {pr.title}
-                            </div>
-                            <div className="text-[11px] font-mono text-[var(--greptile-text-muted)] truncate">
-                              {pr.repo_name} #{pr.pr_number}
-                            </div>
-                          </div>
+              </div>
+            ) : undefined
+          ) : activePrLeaderboard.length > 0 ? (
+            <div className="space-y-2">
+              <div className="text-[11px] font-mono tracking-wider text-[var(--greptile-text-muted)]">
+                PRs With Most Comments
+              </div>
+              <div className="space-y-1">
+                {activePrLeaderboard.map((pr) => (
+                  <div
+                    key={`${pr.repo_name}-${pr.pr_number}`}
+                    className="flex items-center justify-between gap-2 text-xs py-1 px-2 rounded-none hover:bg-[var(--greptile-card-hover)] transition-colors"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <GitPullRequest
+                        className="h-3.5 w-3.5 text-[var(--greptile-text-muted)] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-[var(--greptile-text-primary)] truncate">
+                          {pr.title}
                         </div>
-                        <span className="font-mono text-xs text-[var(--greptile-text-primary)] font-medium shrink-0 tabular-nums">
-                          {pr.comment_count}
-                        </span>
+                        <div className="text-[11px] font-mono text-[var(--greptile-text-muted)] truncate">
+                          {pr.repo_name} #{pr.pr_number}
+                        </div>
                       </div>
-                    ))}
+                    </div>
+                    <span className="font-mono text-xs text-[var(--greptile-text-primary)] font-medium shrink-0 tabular-nums">
+                      {pr.comment_count}
+                    </span>
                   </div>
-                </div>
-              ) : null}
+                ))}
+              </div>
+            </div>
+          ) : activeBreakdown.length > 0 ? (
+            <div className="space-y-2">
+              <div className="text-[11px] font-mono tracking-wider text-[var(--greptile-text-muted)]">
+                Top Repos by Review Count
+              </div>
+              <div className="space-y-1">
+                {activeBreakdown.map((item) => (
+                  <div
+                    key={item.repo_name}
+                    className="flex items-center justify-between text-xs py-1 px-2 rounded-none hover:bg-[var(--greptile-card-hover)] transition-colors"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <FolderGit2
+                        className="h-3.5 w-3.5 text-[var(--greptile-text-muted)] shrink-0"
+                        aria-hidden="true"
+                      />
+                      <span className="font-mono text-[var(--greptile-text-secondary)] truncate">
+                        {item.repo_name}
+                      </span>
+                    </div>
+                    <span className="font-mono text-xs text-[var(--greptile-text-primary)] font-medium shrink-0 ml-2 tabular-nums">
+                      {item.value}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           ) : undefined
         }
@@ -384,7 +407,7 @@ export const PRsReviewedPanel: React.FC<PRsReviewedPanelProps> = React.memo(
                 />
                 <Tooltip
                   shared
-                  cursor={<BarHoverCursor />}
+                  cursor={<BarHoverCursor barWidth={10} />}
                   content={({ active, payload, label }) => {
                     if (!active || !payload?.length) return null;
                     return (
@@ -404,6 +427,7 @@ export const PRsReviewedPanel: React.FC<PRsReviewedPanelProps> = React.memo(
                   fill="#FFFFFF"
                   radius={[0, 0, 0, 0]}
                   barSize={10}
+                  activeBar={{ fill: "#E5E5E5" }}
                 />
               </BarChart>
             </ResponsiveContainer>
