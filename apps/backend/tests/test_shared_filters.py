@@ -85,6 +85,12 @@ def test_invalid_repo_ids_raises():
         _ = f.resolved_repo_ids
 
 
+def test_unsupported_period_raises():
+    f = BaseWorkspaceFilter(period="invalid_period")
+    with pytest.raises(ValueError, match="Unsupported period filter"):
+        f.resolve_date_range()
+
+
 def test_apply_workspace_scope_multi_select():
     q = MockQuery()
     filters = BaseWorkspaceFilter(

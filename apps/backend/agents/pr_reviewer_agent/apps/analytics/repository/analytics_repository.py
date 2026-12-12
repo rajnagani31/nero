@@ -86,6 +86,21 @@ class AnalyticsRepository:
         except SQLAlchemyError as exc:
             raise AnalyticsQueryError("Failed to count review jobs") from exc
 
+    def list_completed_reviews_with_pr(
+        self, filters: BaseWorkspaceFilter
+    ) -> list[tuple[ReviewJob, PullRequest]]:
+        """Return all completed ReviewJob rows joined with their PullRequest in scope."""
+        try:
+            query = (
+                self.db.query(ReviewJob, PullRequest)
+                .join(PullRequest, ReviewJob.pr_id == PullRequest.id)
+                .filter(ReviewJob.status.in_(_COMPLETED_REVIEW_STATUSES))
+            )
+            query = apply_workspace_scope(query, PullRequest, filters)
+            return query.all()
+        except SQLAlchemyError as exc:
+            raise AnalyticsQueryError("Failed to query completed review runs") from exc
+
     def count_findings_by_pr(self, pr_ids: list[int]) -> dict[int, int]:
         """Count total ReviewFinding comments grouped by PR ID."""
         if not pr_ids:
@@ -101,6 +116,28 @@ class AnalyticsRepository:
             return {int(pr_id): int(count) for pr_id, count in rows}
         except SQLAlchemyError as exc:
             raise AnalyticsQueryError("Failed to count review findings per PR") from exc
+
+    def list_top_prs_by_comments(
+        self, filters: BaseWorkspaceFilter, *, limit: int = 5
+    ) -> list[tuple[PullRequest, int]]:
+        """Return reviewed PRs ordered by comment count descending."""
+        try:
+            reviewed_pr_ids = self.list_reviewed_pr_ids(filters)
+            if not reviewed_pr_ids:
+                return []
+            rows = (
+                self.db.query(PullRequest, func.count(ReviewFinding.id).label("cnt"))
+                .join(ReviewReport, ReviewReport.pr_id == PullRequest.id)
+                .join(ReviewFinding, ReviewFinding.report_id == ReviewReport.id)
+                .filter(PullRequest.id.in_(reviewed_pr_ids))
+                .group_by(PullRequest.id)
+                .order_by(desc("cnt"), desc(PullRequest.created_at))
+                .limit(limit)
+                .all()
+            )
+            return [(pr, int(cnt)) for pr, cnt in rows]
+        except SQLAlchemyError as exc:
+            raise AnalyticsQueryError("Failed to query PR comment leaderboard") from exc
 
     def list_merged_pull_requests(self, filters: BaseWorkspaceFilter) -> list[PullRequest]:
         try:

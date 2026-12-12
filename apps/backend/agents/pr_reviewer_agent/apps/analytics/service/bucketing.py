@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
 from ..core.enums import AnalyticsGranularityEnum, AnalyticsPeriodEnum
+from ..core.exceptions import InvalidAnalyticsFilterError
 from ..schema.analytics_schema import ChartPoint
 
 
@@ -24,8 +25,14 @@ def resolve_effective_granularity(
     Resolve 'auto' granularity to day, week, or month using the canonical
     bucketing table matching the frontend filter specification.
     """
-    if requested != AnalyticsGranularityEnum.AUTO:
+    if requested in (
+        AnalyticsGranularityEnum.DAY,
+        AnalyticsGranularityEnum.WEEK,
+        AnalyticsGranularityEnum.MONTH,
+    ):
         return requested
+    if requested != AnalyticsGranularityEnum.AUTO:
+        raise InvalidAnalyticsFilterError(f"Unsupported granularity: '{requested}'")
 
     normalized_period = (period or AnalyticsPeriodEnum.MONTH.value).lower()
     if normalized_period in (
@@ -169,21 +176,24 @@ def build_time_buckets(
             cursor = nxt
         return buckets
 
-    cursor = _start_of_month(effective_start)
-    end_limit = _start_of_month(effective_end)
-    buckets = []
-    while cursor <= end_limit:
-        nxt = _next_month(cursor)
-        buckets.append(
-            TimeBucket(
-                key=cursor.strftime("%Y-%m"),
-                label=cursor.strftime("%b %Y"),
-                start_dt=cursor,
-                end_dt=nxt,
+    if granularity == AnalyticsGranularityEnum.MONTH:
+        cursor = _start_of_month(effective_start)
+        end_limit = _start_of_month(effective_end)
+        buckets = []
+        while cursor <= end_limit:
+            nxt = _next_month(cursor)
+            buckets.append(
+                TimeBucket(
+                    key=cursor.strftime("%Y-%m"),
+                    label=cursor.strftime("%b %Y"),
+                    start_dt=cursor,
+                    end_dt=nxt,
+                )
             )
-        )
-        cursor = nxt
-    return buckets
+            cursor = nxt
+        return buckets
+
+    raise InvalidAnalyticsFilterError(f"Unsupported granularity: '{granularity}'")
 
 
 def bucket_key_for_datetime(
@@ -196,7 +206,9 @@ def bucket_key_for_datetime(
         return utc_dt.strftime("%Y-%m-%d")
     if granularity == AnalyticsGranularityEnum.WEEK:
         return _start_of_week(utc_dt).strftime("%Y-%m-%d")
-    return utc_dt.strftime("%Y-%m")
+    if granularity == AnalyticsGranularityEnum.MONTH:
+        return utc_dt.strftime("%Y-%m")
+    raise InvalidAnalyticsFilterError(f"Unsupported granularity: '{granularity}'")
 
 
 def map_values_to_chart_points(
