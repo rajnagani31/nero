@@ -1,11 +1,11 @@
 import unittest
 
-from backend.bot.application.schema.chat_schema import ChoiceConfig
-from backend.bot.application.service.choice_resolver import (
+from apps.backend.bot.application.schema.chat_schema import ChoiceConfig
+from apps.backend.bot.application.service.choice_resolver import (
     ChoiceResolver,
     ChoiceResolverInput,
 )
-from backend.bot.workflow.openai_flow.system.system_prompt import build_system_prompt
+from apps.backend.bot.workflow.openai_flow.system.system_prompt import build_system_prompt
 
 
 class ChoiceResolverTests(unittest.TestCase):

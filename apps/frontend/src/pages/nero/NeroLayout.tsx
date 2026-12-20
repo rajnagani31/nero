@@ -19,6 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/utils/cn";
 
@@ -82,18 +83,6 @@ export const NeroLayout: React.FC = () => {
           return;
         }
 
-        // Check for GitHub App installation redirect query params
-        const urlParams = new URLSearchParams(window.location.search);
-        const installationId = urlParams.get("installation_id");
-        if (installationId) {
-          authFetch(`/api/github/callback?installation_id=${installationId}`)
-            .then((cbRes) => cbRes.json())
-            .then(() => {
-              const cleanUrl = window.location.pathname;
-              window.history.replaceState({}, document.title, cleanUrl);
-            })
-            .catch(() => {});
-        }
       } catch {
         // Safe fallback
       }
@@ -106,9 +95,15 @@ export const NeroLayout: React.FC = () => {
     };
   }, [navigate]);
 
-  const handleLogout = () => {
-    clearAuthToken();
-    navigate("/login");
+  const handleLogout = async () => {
+    try {
+      const response = await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+      if (!response.ok) throw new Error();
+      clearAuthToken();
+      navigate("/login", { replace: true });
+    } catch {
+      toast.error("Could not end this session. Please retry.");
+    }
   };
 
   const navTabs = [

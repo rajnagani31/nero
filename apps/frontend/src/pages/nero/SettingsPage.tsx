@@ -13,7 +13,6 @@ export const SettingsPage: React.FC = () => {
             Configure GitHub App webhooks, REST API keys, and workspace permissions.
           </p>
         </div>
-        <span className="text-xs font-mono text-[#22C993]">● Webhook Active</span>
       </div>
 
       {/* GitHub Integration Card */}
@@ -26,9 +25,6 @@ export const SettingsPage: React.FC = () => {
               <p className="text-xs text-[#9A9A9A]">Receives PR diff events for reasoning</p>
             </div>
           </div>
-          <span className="px-2 py-0.5 rounded-[2px] bg-[#22C993]/10 text-[#22C993] border border-[#22C993]/30 text-[10px] font-mono font-bold">
-            CONNECTED
-          </span>
         </div>
 
         <div className="space-y-2 font-mono text-xs">
@@ -36,7 +32,7 @@ export const SettingsPage: React.FC = () => {
           <input
             type="text"
             readOnly
-            value="https://api.nero.ai/api/v1/github/webhook"
+            value={new URL("/api/webhook/github", window.location.origin).href}
             className="w-full bg-[#151515] border border-[#333333] rounded-[2px] p-2.5 text-[#F2F2F2]"
           />
         </div>

@@ -3,7 +3,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from backend.bot.application.router.v2 import chat_api
+from apps.backend.bot.application.router.v2 import chat_api
 
 
 class FakePubSub:

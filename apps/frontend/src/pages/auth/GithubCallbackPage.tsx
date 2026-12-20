@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { RefreshCw, CheckCircle2, AlertCircle } from "lucide-react";
-import { authFetch } from "@/utils/auth";
+import { finishGithubInstall } from "@/utils/github";
 
 export const GithubCallbackPage: React.FC = () => {
   const navigate = useNavigate();
@@ -9,46 +9,23 @@ export const GithubCallbackPage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
-    const handleCallback = async () => {
-      try {
-        const urlParams = new URLSearchParams(window.location.search);
-        const installationId = urlParams.get("installation_id");
-
-        if (!installationId) {
-          setStatus("error");
-          setErrorMessage("No installation_id parameter found in callback URL.");
-          setTimeout(() => navigate("/dashboard/repositories"), 3000);
-          return;
-        }
-
-        const res = await authFetch(`/api/github/callback?installation_id=${installationId}`);
-
-        if (res.ok) {
-          setStatus("success");
-          setTimeout(() => {
-            navigate("/dashboard/repositories");
-          }, 1200);
-        } else if (res.status === 401) {
-          setStatus("error");
-          setErrorMessage("Authentication required. Please sign in to link your GitHub installation.");
-          const currentTarget = window.location.pathname + window.location.search;
-          setTimeout(() => {
-            navigate(`/login?redirect=${encodeURIComponent(currentTarget)}`);
-          }, 2000);
-        } else {
-          const data = await res.json().catch(() => ({}));
-          setStatus("error");
-          setErrorMessage(data.detail || "Failed to synchronize GitHub installation.");
-          setTimeout(() => navigate("/dashboard/repositories"), 3000);
-        }
-      } catch (err: any) {
-        setStatus("error");
-        setErrorMessage(err.message || "Network error connecting to backend.");
-        setTimeout(() => navigate("/dashboard/repositories"), 3000);
-      }
+    const params = new URLSearchParams(window.location.search);
+    window.history.replaceState({}, document.title, window.location.pathname);
+    let timer: number | undefined;
+    let active = true;
+    finishGithubInstall(params).then((connected) => {
+      if (!active || !connected) return;
+      setStatus("success");
+      timer = window.setTimeout(() => navigate("/dashboard/repositories", { replace: true }), 1200);
+    }).catch((err: unknown) => {
+      if (!active) return;
+      setStatus("error");
+      setErrorMessage(err instanceof Error ? err.message : "Could not connect to GitHub.");
+    });
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
     };
-
-    handleCallback();
   }, [navigate]);
 
   return (
@@ -79,7 +56,7 @@ export const GithubCallbackPage: React.FC = () => {
             <AlertCircle className="w-12 h-12 text-red-500 mx-auto" />
             <h2 className="text-xl font-bold text-gray-100">Connection Issue</h2>
             <p className="text-sm text-red-400">{errorMessage}</p>
-            <p className="text-xs text-gray-500">Redirecting back to dashboard...</p>
+            <button onClick={() => navigate("/dashboard/repositories", { replace: true })}>Return to repositories</button>
           </>
         )}
       </div>

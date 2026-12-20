@@ -17,4 +17,4 @@ async def list_pull_requests(
     """
     List pull requests filtered by state, repository, search query, or impact.
     """
-    return service.list_pull_requests(filters=filters, user_id=None)
+    return service.list_pull_requests(filters=filters)

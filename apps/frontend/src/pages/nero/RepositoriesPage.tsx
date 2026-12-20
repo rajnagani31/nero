@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { FolderGit2, Plus, RefreshCw, Lock, Globe, Power, Check, Shield } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { startGithubInstall } from "@/utils/github";
 import { authFetch } from "@/utils/auth";
 
 interface RepositoryItem {
@@ -16,35 +17,9 @@ interface RepositoryItem {
 
 export const RepositoriesPage: React.FC = () => {
   const navigate = useNavigate();
-  const [repositories, setRepositories] = useState<RepositoryItem[]>([
-    {
-      id: 1,
-      repo_id: 101,
-      full_name: "nero-team/codebot-core",
-      owner: "nero-team",
-      default_branch: "main",
-      is_private: true,
-      is_active: true,
-    },
-    {
-      id: 2,
-      repo_id: 102,
-      full_name: "nero-team/nero-web-client",
-      owner: "nero-team",
-      default_branch: "main",
-      is_private: true,
-      is_active: true,
-    },
-    {
-      id: 3,
-      repo_id: 103,
-      full_name: "nero/analytics-engine",
-      owner: "nero",
-      default_branch: "main",
-      is_private: false,
-      is_active: true,
-    },
-  ]);
+  const [repositories, setRepositories] = useState<RepositoryItem[]>([]);
+  const [error, setError] = useState("");
+  const [connecting, setConnecting] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
@@ -53,42 +28,34 @@ export const RepositoriesPage: React.FC = () => {
 
   const fetchRepositories = async () => {
     setIsLoading(true);
+    setError("");
     try {
       const res = await authFetch("/api/github/repositories");
       if (res.status === 401) {
         navigate(`/login?redirect=${encodeURIComponent(window.location.pathname)}`);
         return;
       }
-      if (res.ok) {
-        const data = await res.json();
-        if (data.repositories && data.repositories.length > 0) {
-          setRepositories(data.repositories);
-        }
-      }
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      if (!Array.isArray(data.repositories)) throw new Error();
+      setRepositories(data.repositories);
     } catch {
-      // Keep mock data if API unavailable
+      setRepositories([]);
+      setError("Unable to load repositories. Please retry.");
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleConnect = async () => {
+    setError("");
+    setConnecting(true);
     try {
-      const res = await authFetch("/api/github/install");
-      if (res.status === 401) {
-        navigate(`/login?redirect=${encodeURIComponent(window.location.pathname)}`);
-        return;
-      }
-      if (res.ok) {
-        const data = await res.json();
-        if (data.url) {
-          window.location.href = data.url;
-          return;
-        }
-      }
-      window.location.href = "https://github.com/apps/nero-review-dev/installations/new";
-    } catch {
-      window.location.href = "https://github.com/apps/nero-review-dev/installations/new";
+      await startGithubInstall();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "GitHub connection failed.");
+    } finally {
+      setConnecting(false);
     }
   };
 
@@ -122,6 +89,7 @@ export const RepositoriesPage: React.FC = () => {
 
           <button
             onClick={handleConnect}
+            disabled={connecting}
             className="px-3.5 py-1.5 rounded-[3px] bg-[#078A62] hover:bg-[#0A9B70] text-[#F2F2F2] font-semibold transition-colors flex items-center gap-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -130,12 +98,12 @@ export const RepositoriesPage: React.FC = () => {
         </div>
       </div>
 
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
       <div className="bg-[#1F1F1F] border border-[#333333] rounded-[3px] overflow-hidden">
         <div className="px-4 py-3 border-b border-[#333333] flex items-center justify-between">
           <span className="text-xs font-mono uppercase tracking-wider text-[#F2F2F2]">
             INSTALLED REPOSITORIES ({repositories.length})
           </span>
-          <span className="text-[11px] font-mono text-[#22C993]">● GitHub App Active</span>
         </div>
 
         <div className="divide-y divide-[#333333]">

@@ -550,3 +550,67 @@ def test_top_repos_capped_at_three_and_small_sample_under_ten(db_session):
     assert not hasattr(charts.avg_merge_time, "breakdown")
 
 
+
+
+def test_workspace_excludes_unlinked_and_other_users_repositories(db_session):
+    from contextlib import closing
+    from types import SimpleNamespace
+    from apps.backend.agents.pr_reviewer_agent.apps.workspace import get_workspace_db
+    from apps.backend.agents.pr_reviewer_agent.apps.pull_requests.service import PullRequestService
+
+    _seed_sample_data(db_session)
+    db_session.get(Repository, 1).user_id = 7
+    db_session.get(Repository, 2).user_id = 8
+    db_session.commit()
+    user = SimpleNamespace(id=8, user_type="registered")
+    with closing(get_workspace_db(user, db_session)) as scope:
+        db = next(scope)
+        service = AnalyticsService(db)
+        assert service.repo.get_repositories_map() == {2: "raj/fastapi"}
+        assert [pr.id for pr in db.query(PullRequest).all()] == [2]
+        assert {row.pr_id for row in db.query(ReviewJob)} == {2}
+        assert db.query(ReviewReport).count() == 0
+        assert db.query(ReviewFinding).count() == 0
+        # Only the other user has completed reviews.
+        assert service.get_stats(AnalyticsFilterParams(period="last_30d")) is None
+        assert PullRequestService(db).trigger_re_review(1) is None
+        assert PullRequestService(db).get_pull_request_detail(1) is None
+        assert not PullRequestService(db).vote_finding(1, "helpful")
+    db_session.get(Repository, 2).is_active = False
+    db_session.commit()
+    with closing(get_workspace_db(user, db_session)) as scope:
+        assert next(scope).query(PullRequest).count() == 0
+    user.id = 7
+    with closing(get_workspace_db(user, db_session)) as scope:
+        db = next(scope)
+        assert db.query(ReviewFinding).count() == 4
+        assert AnalyticsService(db).get_stats(AnalyticsFilterParams(period="last_30d")).total_reviews == 2
+        assert AnalyticsService(db).repo.get_repositories_map() == {1: "raj/nero"}
+
+
+def test_repository_link_cannot_be_transferred(db_session):
+    from apps.backend.agents.pr_reviewer_agent.apps.code_reviewer.repository.git_repository import (
+        CodeReviewRepository,
+        RepositoryAlreadyLinked,
+    )
+    _seed_sample_data(db_session)
+    db_session.get(Repository, 1).user_id = 7
+    db_session.commit()
+    repo = CodeReviewRepository(lambda: db_session)
+    with pytest.raises(RepositoryAlreadyLinked):
+        repo.sync_user_installation_repositories([{"id": 101}], installation_id=10, user_id=8)
+    assert db_session.get(Repository, 1).user_id == 7
+
+
+def test_webhook_revocation_and_reduced_grant(db_session):
+    from apps.backend.agents.pr_reviewer_agent.apps.code_reviewer.repository.git_repository import CodeReviewRepository
+    _seed_sample_data(db_session)
+    repo = CodeReviewRepository(lambda: db_session)
+    first = {"id": 101, "full_name": "raj/nero"}
+    second = {"id": 102, "full_name": "raj/fastapi"}
+    repo.sync_user_installation_repositories([first, second], installation_id=10, user_id=7)
+    repo.sync_user_installation_repositories([first], installation_id=10, user_id=7)
+    repo.save_installation_repositories({"installation": {"id": 10}, "repositories_added": [second]})
+    assert [r.repo_id for r in repo.get_user_repositories(7)] == [101]
+    repo.save_installation_repositories({"installation": {"id": 10}, "action": "deleted"})
+    assert repo.get_user_repositories(7) == []

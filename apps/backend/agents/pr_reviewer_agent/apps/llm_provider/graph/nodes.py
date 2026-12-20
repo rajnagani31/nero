@@ -25,7 +25,6 @@ from apps.backend.agents.pr_reviewer_agent.apps.llm_provider.schema import (
     RouteTierOutput,
     StructuredReviewOutput,
 )
-from apps.backend.bot.application import config
 
 logger = logging.getLogger(__name__)
 
@@ -154,6 +153,11 @@ def route_tier_node(state: FileReviewState) -> RouteTierOutput | dict[str, Any]:
         current_provider=plan.primary_provider,
         current_key_alias=plan.primary_key_alias,
         current_model=plan.primary_model,
+        fallback_route=(
+            (plan.fallback_provider, plan.fallback_key_alias, plan.fallback_model)
+            if plan.fallback_provider and plan.fallback_key_alias and plan.fallback_model
+            else None
+        ),
     )
 
 
@@ -414,32 +418,20 @@ def failover_node(state: FileReviewState) -> FailoverOutput:
         error_msg,
     )
 
-    updates = FailoverOutput(
+    route = state.get("fallback_route")
+    if route is None:
+        raise ValueError("No fallback route configured")
+    provider, alias, model = route
+    return FailoverOutput(
         attempt_count=attempt_count,
         fallback_used=True,
         fallback_reason=error_msg,
         error=None,
+        current_provider=provider,
+        current_key_alias=alias,
+        current_model=model,
+        fallback_route=None,
     )
-
-    if current_provider == "groq" and current_key_alias in ("primary", "groq_primary"):
-        updates.current_key_alias = "fallback"
-    elif current_provider == "openai":
-        updates.current_provider = "groq"
-        updates.current_key_alias = "primary"
-        updates.current_model = config.GROQ_MODEL or "openai/gpt-oss-120b"
-    else:
-        # All real providers exhausted
-        if state.get("force_dummy", False):
-            updates.current_provider = "dummy"
-            updates.current_key_alias = "dummy"
-            updates.current_model = "dummy"
-        else:
-            updates.current_provider = "exhausted"
-            updates.current_key_alias = "none"
-            updates.current_model = "none"
-            updates.error = f"All real LLM providers exhausted. Last error: {error_msg}"
-
-    return updates
 
 
 def audit_log_node(state: FileReviewState) -> AuditLogOutput:
@@ -455,7 +447,7 @@ def audit_log_node(state: FileReviewState) -> AuditLogOutput:
         result = FileReviewResult(
             filename=filename,
             findings=[],
-            summary=f"Review failed after {state.get('attempt_count', 0)} attempts: {state.get('error')}",
+            summary=f"Review failed after {len(call_logs)} attempts: {state.get('error')}",
             skipped=False,
             metadata=FileReviewMetadata(
                 provider=None,

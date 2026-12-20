@@ -48,10 +48,10 @@ class OpenAIToolGraph:
             ),
         )
         self.tool_map = {tool.name: tool for tool in self.tools}
-        self.llm = GroqLLMService(model_name=resolved_choice.model_name).bind_tools(
+        self.llm = GroqLLMService().bind_tools(
             self.tools
         )
-        print(f"OpenAIToolGraph initialized with model: {resolved_choice.model_name}, tools: {[tool.name for tool in self.tools]}")
+        print(f"OpenAIToolGraph initialized with model: {self.llm.model_name}, tools: {[tool.name for tool in self.tools]}")
 
     async def run_stream(
         self,
@@ -147,6 +147,9 @@ class OpenAIToolGraph:
         )
 
         async for chunk in self.llm._chat_model.astream(full_messages):
+            metadata = getattr(chunk, "response_metadata", {})
+            if metadata.get("model_name"):
+                self.llm.model_name = metadata["model_name"]
             content = getattr(chunk, "content", "")
             if isinstance(content, str) and content:
                 yield {"type": "delta", "delta": content}
@@ -287,7 +290,7 @@ class OpenAIToolGraph:
                 tools_used=tools_used,
                 web_search_used=bool(web_tools_used),
                 current_info_requested=self.resolved_choice.current_info_requested,
-                model_name=self.resolved_choice.model_name,
+                model_name=self.llm.model_name,
                 prompt_name=self.resolved_choice.prompt_name,
             ),
             sources=sources,

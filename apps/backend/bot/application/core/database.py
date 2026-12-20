@@ -23,8 +23,8 @@ DATABASE_URL = os.getenv(
 # Create engine
 engine = create_engine(
     DATABASE_URL,
-    poolclass=StaticPool,
-    connect_args={"check_same_thread": False} if "sqlite" in DATABASE_URL else {},
+    **({"poolclass": StaticPool, "connect_args": {"check_same_thread": False}}
+       if DATABASE_URL.startswith("sqlite") else {"pool_pre_ping": True}),
     echo=os.getenv("DEBUG", "false").lower() == "true"
 )
 

@@ -70,9 +70,8 @@ class GitHubInstallationTokenService:
         except Exception as exc:
             print(f"[Redis Warning] Failed to cache token: {exc}")
 
-    @staticmethod
-    def _cache_key(installation_id: int) -> str:
-        return f"github:installation:{installation_id}"
+    def _cache_key(self, installation_id: int) -> str:
+        return f"github:{self.app_id}:installation:{installation_id}"
 
     def _create_app_jwt(self) -> str:
         if not self.app_id:

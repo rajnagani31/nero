@@ -33,8 +33,9 @@ def test_tiered_router_paid_tier_with_openai_key() -> None:
     assert plan.primary_provider == "openai"
     assert plan.primary_key_alias == "openai_default"
     assert plan.primary_model == "gpt-4o"
-    assert plan.fallback_provider == "groq"
-    assert plan.fallback_key_alias == "primary"
+    assert plan.fallback_provider is None
+    assert plan.fallback_key_alias is None
+    assert plan.fallback_model is None
 
 
 def test_tiered_router_dummy_fallback_when_no_keys() -> None:

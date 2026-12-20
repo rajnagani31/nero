@@ -25,6 +25,7 @@ class FileReviewState(TypedDict, total=False):
     current_provider: str
     current_key_alias: str
     current_model: str
+    fallback_route: tuple[str, str, str] | None
     attempt_count: int
     fallback_used: bool
     fallback_reason: str | None

@@ -40,6 +40,7 @@ class RouteTierOutput(NodeOutputBase):
     current_provider: str = "dummy"
     current_key_alias: str = "dummy"
     current_model: str = "dummy"
+    fallback_route: tuple[str, str, str] | None = None
 
 
 class FormatPromptOutput(NodeOutputBase):
@@ -71,6 +72,7 @@ class FailoverOutput(NodeOutputBase):
     current_key_alias: Optional[str] = None
     current_provider: Optional[str] = None
     current_model: Optional[str] = None
+    fallback_route: tuple[str, str, str] | None = None
 
 
 class AuditLogOutput(NodeOutputBase):

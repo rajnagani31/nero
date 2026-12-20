@@ -80,6 +80,7 @@ def test_failover_routing_logic() -> None:
     # Under limit (attempt 0): route to failover
     state: FileReviewState = {
         "error": "HTTP 429 Too Many Requests",
+        "fallback_route": ("groq", "fallback", "secondary"),
         "attempt_count": 0,
     }
     assert should_continue_or_failover(state) == "failover"

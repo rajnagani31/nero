@@ -1,10 +1,8 @@
-import os
 from enum import Enum
 
-from dotenv import load_dotenv
+from apps.backend.bot.application import config
 from langchain_openai import ChatOpenAI
 
-load_dotenv()
 
 
 class LLMModels(Enum):
@@ -16,18 +14,14 @@ class LLMModels(Enum):
 
 
 class OpenAILLMService:
-    def __init__(self, model_name: str = LLMModels.GPT_4O_MINI.value):
-        self.api_key = os.getenv("OPENAI_API_KEY")
-        self.model_name = model_name
-        if self.api_key is None:
-            raise ValueError("OPENAI_API_KEY is not found")
+    def __init__(self, model_name: str | None = None):
+        self.api_key = config.OPENAI_API_KEY_PRIMARY
+        self.model_name = model_name or config.OPENAI_MODEL_PRIMARY
+        if not self.api_key:
+            raise ValueError("OPENAI_API_KEY_PRIMARY is not configured")
         self._chat_model = None
 
     def bind_tools(self, tools: list):
-        model = ChatOpenAI(
-            model=self.model_name,
-            streaming=True,
-        )
-        print('openai llm used')
-        self._chat_model = model.bind_tools(tools) if tools else model
+        client = ChatOpenAI(api_key=self.api_key, model=self.model_name, streaming=True)
+        self._chat_model = client.bind_tools(tools) if tools else client
         return self

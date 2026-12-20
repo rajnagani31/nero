@@ -13,8 +13,8 @@ class OpenAIAdapter:
         api_key: str | None = None,
         model_name: str | None = None,
     ) -> None:
-        self.api_key = api_key or config.OPENAI_API_KEY
-        self.model_name = model_name or config.OPENAI_MODEL or "gpt-4o"
+        self.api_key = api_key or config.OPENAI_API_KEY_PRIMARY
+        self.model_name = model_name or config.OPENAI_MODEL_PRIMARY
 
     def get_client(
         self,
