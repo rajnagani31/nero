@@ -6,7 +6,7 @@ BACKEND_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if BACKEND_ROOT not in sys.path:
     sys.path.insert(0, BACKEND_ROOT)
 
-from apps.backend.workflow.web.content_extractor import WebContentService
+from apps.backend.bot.workflow.web.content_extractor import WebContentService
 
 
 class WebContentServiceTests(unittest.TestCase):

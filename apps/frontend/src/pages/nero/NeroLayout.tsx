@@ -19,6 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/utils/cn";
 
@@ -82,18 +83,6 @@ export const NeroLayout: React.FC = () => {
           return;
         }
 
-        // Check for GitHub App installation redirect query params
-        const urlParams = new URLSearchParams(window.location.search);
-        const installationId = urlParams.get("installation_id");
-        if (installationId) {
-          authFetch(`/api/github/callback?installation_id=${installationId}`)
-            .then((cbRes) => cbRes.json())
-            .then(() => {
-              const cleanUrl = window.location.pathname;
-              window.history.replaceState({}, document.title, cleanUrl);
-            })
-            .catch(() => {});
-        }
       } catch {
         // Safe fallback
       }
@@ -106,9 +95,15 @@ export const NeroLayout: React.FC = () => {
     };
   }, [navigate]);
 
-  const handleLogout = () => {
-    clearAuthToken();
-    navigate("/login");
+  const handleLogout = async () => {
+    try {
+      const response = await fetch("/api/auth/logout", { method: "POST", credentials: "include" });
+      if (!response.ok) throw new Error();
+      clearAuthToken();
+      navigate("/login", { replace: true });
+    } catch {
+      toast.error("Could not end this session. Please retry.");
+    }
   };
 
   const navTabs = [
@@ -139,7 +134,7 @@ export const NeroLayout: React.FC = () => {
           {/* Quick link to Codebot Chat */}
           <Link
             to="/codebot"
-            className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-[var(--nero-bd,#262626)] bg-[var(--nero-sf,#111111)] text-xs text-[var(--nero-mu,#9a9a9a)] hover:text-[var(--nero-tx,#ededed)] hover:border-[var(--nero-mu,#9a9a9a)] transition-colors"
+            className="hidden sm:inline-flex items-center gap-1.5 h-8 px-2.5 rounded-none border border-[var(--nero-bd,#262626)] bg-[var(--nero-sf,#111111)] text-xs text-[var(--nero-mu,#9a9a9a)] hover:text-[var(--nero-tx,#ededed)] hover:border-[var(--nero-mu,#9a9a9a)] transition-colors"
           >
             <Bot className="h-3.5 w-3.5 text-[var(--nero-g,#19e68c)]" />
             <span>Codebot Chat</span>
@@ -150,7 +145,7 @@ export const NeroLayout: React.FC = () => {
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle theme"
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-[var(--nero-bd,#262626)] bg-[var(--nero-sf,#111111)] text-xs font-medium text-[var(--nero-mu,#9a9a9a)] hover:text-[var(--nero-tx,#ededed)] hover:border-[var(--nero-mu,#9a9a9a)] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-none border border-[var(--nero-bd,#262626)] bg-[var(--nero-sf,#111111)] text-xs font-medium text-[var(--nero-mu,#9a9a9a)] hover:text-[var(--nero-tx,#ededed)] hover:border-[var(--nero-mu,#9a9a9a)] transition-colors cursor-pointer"
           >
             {theme === "dark" ? (
               <>
@@ -230,7 +225,7 @@ export const NeroLayout: React.FC = () => {
               className={cn(
                 "inline-flex items-center px-4 py-3 text-sm font-medium border-b-2 whitespace-nowrap transition-all min-h-[44px]",
                 isActive
-                  ? "border-[var(--nero-g,#19e68c)] text-[var(--nero-tx,#ededed)]"
+                  ? "border-[var(--greptile-text-primary,#ffffff)] text-[var(--greptile-text-primary,#ffffff)]"
                   : "border-transparent text-[var(--nero-mu,#9a9a9a)] hover:text-[var(--nero-tx,#ededed)]"
               )}
             >
@@ -241,7 +236,7 @@ export const NeroLayout: React.FC = () => {
       </nav>
 
       {/* ─── Main Content Container ─────────────────────────────── */}
-      <main className="flex-1 w-full max-w-[1180px] mx-auto px-6 py-7 pb-20 flex flex-col gap-6">
+      <main className="flex-1 w-full max-w-[1360px] mx-auto px-6 py-7 pb-20 flex flex-col gap-6">
         <Outlet />
       </main>
 

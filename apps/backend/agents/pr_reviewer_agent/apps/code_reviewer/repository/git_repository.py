@@ -24,6 +24,10 @@ from apps.backend.agents.pr_reviewer_agent.apps.code_reviewer.model.review_file_
 )
 
 
+class RepositoryAlreadyLinked(Exception):
+    """An existing link cannot be transferred by an installation callback."""
+
+
 class CodeReviewRepository:
     def __init__(self, session_factory):
         self.session_factory = session_factory
@@ -115,17 +119,17 @@ class CodeReviewRepository:
             )
             repositories_removed = payload.get("repositories_removed") or []
 
-            existing_user_id = None
-            if installation_id:
-                existing_user_id = session.execute(
-                    select(Repository.user_id)
-                    .where(
-                        Repository.installation_id == installation_id,
-                        Repository.user_id.isnot(None),
-                    )
-                    .limit(1)
-                ).scalar_one_or_none()
+            action = payload.get("action")
+            if action in {"deleted", "suspend"}:
+                session.execute(
+                    update(Repository)
+                    .where(Repository.installation_id == installation_id)
+                    .values(user_id=None, is_active=False, is_deleted=action == "deleted")
+                )
+                session.commit()
+                return []
 
+            # Only a user-scoped GitHub grant can link newly added repositories.
             saved_repositories = []
             for repository_data in repositories:
                 saved_repositories.append(
@@ -134,16 +138,18 @@ class CodeReviewRepository:
                         repository_data,
                         installation_id=installation_id,
                         github_account_id=github_account_id,
-                        user_id=existing_user_id,
                     )
                 )
 
-            for repository_data in repositories_removed:
-                self.mark_repository_inactive(session, repository_data.get("id"))
-
-            if payload.get("action") == "deleted":
-                for repository_data in repositories:
-                    self.mark_repository_deleted(session, repository_data.get("id"))
+            if repositories_removed:
+                session.execute(
+                    update(Repository)
+                    .where(
+                        Repository.installation_id == installation_id,
+                        Repository.repo_id.in_([item["id"] for item in repositories_removed]),
+                    )
+                    .values(is_active=False, user_id=None)
+                )
 
             session.commit()
             return saved_repositories
@@ -171,10 +177,12 @@ class CodeReviewRepository:
             data = pr_data
             pr_repo = session.execute(
                 select(Repository).where(
-                    Repository.repo_id == data.repo_id, Repository.is_active == True
+                    Repository.repo_id == data.repo_id
                 )
             ).scalar_one_or_none()
             if pr_repo:
+                if pr_repo.installation_id != data.installation_id:
+                    pr_repo.user_id = None
                 self._update_repository_metadata(
                     pr_repo,
                     installation_id=data.installation_id,
@@ -190,7 +198,7 @@ class CodeReviewRepository:
                 repo_id=data.repo_id,
                 installation_id=data.installation_id,
                 github_account_id=data.github_account_id,
-                user_id=data.user_id,  # TODO : Still need set Auth service
+                user_id=None,  # Only the OAuth link flow grants dashboard access.
                 full_name=data.full_name,
                 owner=data.owner,
                 default_branch=data.default_branch,
@@ -216,9 +224,7 @@ class CodeReviewRepository:
     ):
         repo_id = repository_data.get("id")
         pr_repo = session.execute(
-            select(Repository).where(
-                Repository.repo_id == repo_id
-            )
+            select(Repository).where(Repository.repo_id == repo_id).with_for_update()
         ).scalar_one_or_none()
 
         owner_data = repository_data.get("owner") or {}
@@ -229,6 +235,10 @@ class CodeReviewRepository:
         is_private = repository_data.get("private", False)
 
         if pr_repo:
+            if user_id is not None and pr_repo.user_id not in (None, user_id):
+                raise RepositoryAlreadyLinked
+            if pr_repo.installation_id != installation_id:
+                pr_repo.user_id = None
             self._update_repository_metadata(
                 pr_repo,
                 installation_id=installation_id,
@@ -240,6 +250,7 @@ class CodeReviewRepository:
                 is_private=is_private,
             )
             pr_repo.is_active = True
+            pr_repo.is_deleted = False
             return pr_repo
 
         pr_repo = Repository(
@@ -266,6 +277,16 @@ class CodeReviewRepository:
     ) -> list[Repository]:
         session = self.session_factory()
         try:
+            # Reconnecting with reduced GitHub access must also remove stale links.
+            session.execute(
+                update(Repository)
+                .where(
+                    Repository.installation_id == installation_id,
+                    Repository.user_id == user_id,
+                    Repository.repo_id.not_in([repo["id"] for repo in repositories_data]),
+                )
+                .values(user_id=None)
+            )
             saved_repositories = []
             for repo_data in repositories_data:
                 saved_repositories.append(
@@ -294,34 +315,13 @@ class CodeReviewRepository:
                 session.execute(
                     select(Repository).where(
                         Repository.user_id == user_id,
-                        Repository.is_active == True,
+                        Repository.is_active.is_(True),
+                        Repository.is_deleted.is_not(True),
                     ).order_by(Repository.full_name)
                 ).scalars().all()
             )
         finally:
             session.close()
-
-    def mark_repository_inactive(self, session, repo_id: int | None) -> None:
-        if repo_id is None:
-            return
-
-        pr_repo = session.execute(
-            select(Repository).where(Repository.repo_id == repo_id)
-        ).scalar_one_or_none()
-
-        if pr_repo:
-            pr_repo.is_active = False
-
-    def mark_repository_deleted(self, session, repo_id: int | None) -> None:
-        if repo_id is None:
-            return
-
-        pr_repo = session.execute(
-            select(Repository).where(Repository.repo_id == repo_id)
-        ).scalar_one_or_none()
-
-        if pr_repo:
-            pr_repo.is_deleted = True
 
     def _update_repository_metadata(
         self,

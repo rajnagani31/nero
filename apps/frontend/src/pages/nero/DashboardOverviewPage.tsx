@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { startGithubInstall } from "@/utils/github";
 import { authFetch } from "@/utils/auth";
 import {
   GitPullRequest,
@@ -26,6 +27,7 @@ import { Button } from "@/components/ui/Button";
 
 export const DashboardOverviewPage: React.FC = () => {
   const [userName, setUserName] = useState("Raj");
+  const [connectError, setConnectError] = useState("");
   const [isConnecting, setIsConnecting] = useState(false);
   const [timeframe, setTimeframe] = useState<"7D" | "30D" | "90D">("30D");
 
@@ -48,18 +50,11 @@ export const DashboardOverviewPage: React.FC = () => {
 
   const handleConnectRepo = async () => {
     setIsConnecting(true);
+    setConnectError("");
     try {
-      const res = await authFetch("/api/github/install");
-      if (res.ok) {
-        const data = await res.json();
-        if (data.url) {
-          window.location.href = data.url;
-          return;
-        }
-      }
-      window.location.href = "https://github.com/apps/nero-review-dev/installations/new";
-    } catch {
-      window.location.href = "https://github.com/apps/nero-review-dev/installations/new";
+      await startGithubInstall();
+    } catch (err) {
+      setConnectError(err instanceof Error ? err.message : "GitHub connection failed.");
     } finally {
       setIsConnecting(false);
     }
@@ -85,6 +80,7 @@ export const DashboardOverviewPage: React.FC = () => {
 
   return (
     <div className="space-y-5 animate-fade-in font-sans">
+      {connectError && <p role="alert" className="text-sm text-red-400">{connectError}</p>}
       {/* Top Controls Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#1F1F1F] border border-[#333333] p-4 rounded-[3px]">
         <div>

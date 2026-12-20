@@ -19,13 +19,14 @@ class GroqAdapter:
     ) -> None:
         self.primary_api_key = primary_api_key or config.GROQ_API_KEY_PRIMARY
         self.fallback_api_key = fallback_api_key or config.GROQ_API_KEY_FALLBACK
-        self.model_name = model_name or config.GROQ_MODEL or "openai/gpt-oss-120b"
+        self.model_name = model_name or config.GROQ_MODEL_PRIMARY
+        self.fallback_model = model_name or config.GROQ_MODEL_FALLBACK
 
     def get_api_key(self, alias: GroqKeyAlias = "primary") -> str | None:
         if alias in ("primary", "groq_primary"):
             return self.primary_api_key
         if alias in ("fallback", "groq_fallback"):
-            return self.fallback_api_key or self.primary_api_key
+            return self.fallback_api_key
         return self.primary_api_key
 
     def get_client(
@@ -40,16 +41,17 @@ class GroqAdapter:
             raise ValueError(f"Groq API key for alias '{alias}' is not configured.")
 
         normalized_alias = "primary" if alias in ("primary", "groq_primary") else "fallback"
+        model = self.model_name if normalized_alias == "primary" else self.fallback_model
         logger.info(
             "Initializing ChatGroq (alias=%s, model=%s, temp=%s)",
             normalized_alias,
-            self.model_name,
+            model,
             temperature,
         )
 
         return ChatGroq(
             groq_api_key=api_key,
-            model_name=self.model_name,
+            model_name=model,
             temperature=temperature,
             timeout=timeout,
             max_retries=1,

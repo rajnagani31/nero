@@ -174,7 +174,7 @@ export const DocsPage: React.FC = () => {
                 <div className="bg-nero-dark text-white p-5 rounded-xl font-mono text-xs space-y-3">
                   <div className="text-nero-green font-bold">// Sample Webhook Payload Trigger</div>
                   <pre className="text-neutral-300 text-[11px] overflow-x-auto">
-{`POST /api/v1/github/webhook
+{`POST /api/webhook/github
 Header: X-GitHub-Event: pull_request
 Body: {
   "action": "opened",

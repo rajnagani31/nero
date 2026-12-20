@@ -104,26 +104,27 @@ class AIReviewService:
         router = TieredRouter()
         plan = router.resolve_plan(user_tier=user_tier)
 
-        try:
-            if plan.primary_provider == "openai":
-                client = OpenAIAdapter().get_client()
-            elif plan.primary_provider == "groq":
-                client = GroqAdapter().get_client(alias=plan.primary_key_alias)  # type: ignore[arg-type]
-            else:
-                return (
-                    f"# PR Review Summary: {pr_title}\n\n"
-                    "**Verdict**: APPROVE\n\n"
-                    "Review completed using dummy provider."
-                )
+        routes = [(plan.primary_provider, plan.primary_key_alias, plan.primary_model)]
+        if plan.fallback_provider and plan.fallback_key_alias and plan.fallback_model:
+            routes.append((plan.fallback_provider, plan.fallback_key_alias, plan.fallback_model))
 
-            response = await client.ainvoke(messages)
-            return getattr(response, "content", str(response)).strip()
-        except Exception as exc:
-            logger.exception("Failed to generate aggregate summary with primary provider: %s", exc)
-            return (
-                f"# PR Review Summary: {pr_title}\n\n"
-                f"**Verdict**: COMMENT\n\n"
-                f"Completed evaluation of {total_files} changed files.\n"
-                f"Critical findings: {critical_findings_count}, High findings: {high_findings_count}.\n"
-                f"*(Automated synthesis error: {exc})*"
-            )
+        for provider, alias, model in routes:
+            try:
+                if provider == "openai":
+                    client = OpenAIAdapter(model_name=model).get_client()
+                elif provider == "groq":
+                    client = GroqAdapter(model_name=model).get_client(alias=alias)
+                else:
+                    break
+                response = await client.ainvoke(messages)
+                return getattr(response, "content", str(response)).strip()
+            except Exception:
+                logger.warning("Summary unavailable for provider=%s model=%s", provider, model)
+
+        return (
+            f"# PR Review Summary: {pr_title}\n\n"
+            "**Verdict**: COMMENT\n\n"
+            f"Completed evaluation of {total_files} changed files.\n"
+            f"Critical findings: {critical_findings_count}, High findings: {high_findings_count}.\n"
+            "*(Automated synthesis unavailable.)*"
+        )

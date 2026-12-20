@@ -8,16 +8,11 @@ export default defineConfig(({ mode }) => {
   const appsEnv = loadEnv(mode, path.resolve(__dirname, ".."), "");
   const env = { ...appsEnv, ...rootEnv };
 
-  const codebotPort =
-    env.CODEBOT_PORT ||
-    env.VITE_BACKEND_PORT ||
-    (env.BACKEND_PORT && env.BACKEND_PORT !== "8000" ? env.BACKEND_PORT : "8001");
+  const codebotPort = env.CODEBOT_PORT || env.VITE_BACKEND_PORT || env.BACKEND_PORT || "8000";
   const codebotTarget =
     env.VITE_BACKEND_URL || env.BACKEND_URL || `http://127.0.0.1:${codebotPort}`;
-
-  const neroPort = env.NERO_BACKEND_PORT || process.env.NERO_BACKEND_PORT || "8080";
-  const neroTarget =
-    env.VITE_NERO_BACKEND_URL || env.NERO_BACKEND_URL || `http://127.0.0.1:${neroPort}`;
+  const neroTarget = env.VITE_NERO_BACKEND_URL || env.NERO_BACKEND_URL ||
+    (env.NERO_BACKEND_PORT ? `http://127.0.0.1:${env.NERO_BACKEND_PORT}` : codebotTarget);
 
   return {
     plugins: [react()],

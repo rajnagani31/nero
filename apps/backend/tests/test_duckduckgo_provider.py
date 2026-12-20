@@ -1,6 +1,6 @@
 import unittest
 
-from backend.bot.workflow.web.providers.duckduckgo_provider import (
+from apps.backend.bot.workflow.web.providers.duckduckgo_provider import (
     DuckDuckGoSearchProvider,
     _DuckDuckGoHtmlParser,
 )

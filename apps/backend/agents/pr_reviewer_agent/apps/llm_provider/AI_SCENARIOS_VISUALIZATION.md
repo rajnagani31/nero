@@ -135,14 +135,11 @@ This document serves as the canonical living architectural reference for the mul
 [route_tier] --> [invoke_model: OpenAI gpt-4o] --(200 OK)--> [audit_log] --> [END]
 ```
 
-### Scenario E: Paid Tier Outage Failover (OpenAI 5xx/Timeout -> Groq Primary 200 OK)
-- **Condition**: Paid tier user, but OpenAI endpoint suffers timeout or 503 outage.
-- **Path**: OpenAI invocation times out. `failover` node catches error, switches provider to Groq Primary (`openai/gpt-oss-120b`). Secondary call completes review.
-- **Telemetry**: `ai_call_logs` records OpenAI failure and Groq success. `fallback_used=True` with `fallback_reason` populated.
+### Scenario E — OpenAI outage
 
-```
-[invoke_model: OpenAI] --(Timeout/5xx)--> [failover] --> [invoke_model: Groq Primary] --(200 OK)--> [audit_log]
-```
+When the primary OpenAI request fails after client retries, the graph records
+the failure and ends the file review with `fallback_used=False`. No other
+provider receives the diff. Only Groq supports a separate fallback key and model.
 
 ### Scenario F: Skipped / Binary / Non-Code Files (Zero AI Calls)
 - **Condition**: Lockfiles (`package-lock.json`, `pnpm-lock.yaml`, `uv.lock`), images (`.png`, `.svg`), deleted files, or empty diffs.

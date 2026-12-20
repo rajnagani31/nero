@@ -40,27 +40,25 @@ async def event_generator(user_id: int):
     pubsub = rq.pubsub()
     pubsub.subscribe("trade_channel")
 
-    last_keep_alive = time.time()
-
-    while True:  # 🔥 infinite loop required
-        message = pubsub.get_message()
-
-        if message and message["type"] == "message":
-            data = json.loads(message["data"])
-
-            if data["user_id"] == str(user_id):
-                yield f"data: {json.dumps(data)}\n\n"
-
-                text = f'someone bought item {data["item_id"]} 👀 Interested?'
-
-                yield f"data: {text}\n\n"
-
-        # Send keep-alive message periodically
-        if time.time() - last_keep_alive > 3:  # Send every 30 seconds
-            yield f"keep-alive: {json.dumps({'status': 'connected', 'user_id': user_id})}\n\n"
-            last_keep_alive = time.time()
-
-        await asyncio.sleep(0.5)  # 🔥 VERY IMPORTANT
+    try:
+        yield f"event: connected\ndata: {json.dumps({'user_id': user_id})}\n\n"
+        last_keep_alive = time.monotonic()
+        while True:
+            message = pubsub.get_message(ignore_subscribe_messages=True)
+            if message and message["type"] == "message":
+                try:
+                    data = json.loads(message["data"])
+                except (TypeError, ValueError):
+                    continue
+                if isinstance(data, dict) and str(data.get("user_id")) == str(user_id):
+                    yield f"data: {json.dumps(data)}\n\n"
+            if time.monotonic() - last_keep_alive > 30:
+                yield ": keep-alive\n\n"
+                last_keep_alive = time.monotonic()
+            await asyncio.sleep(0.5)
+    finally:
+        pubsub.unsubscribe("trade_channel")
+        pubsub.close()
 
 
 @router.get("/sse/trade/stream/{user_id}")

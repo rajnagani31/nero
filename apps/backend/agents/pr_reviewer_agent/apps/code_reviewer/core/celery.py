@@ -1,6 +1,7 @@
 from dotenv import load_dotenv
 load_dotenv()
 import os
+from urllib.parse import urlsplit
 
 from celery import Celery
 
@@ -8,7 +9,7 @@ from celery import Celery
 def _redis_url(database: int) -> str:
     redis_url = os.getenv("REDIS_URL")
     if redis_url:
-        return redis_url.rsplit("/", 1)[0] + f"/{database}"
+        return urlsplit(redis_url)._replace(path=f"/{database}").geturl()
     return f"redis://{os.getenv('REDIS_HOST', 'localhost')}:{os.getenv('REDIS_PORT', '6379')}/{database}"
 
 

@@ -41,6 +41,9 @@ COPY pyproject.toml uv.lock ./
 
 # Install Python dependencies using UV.
 RUN uv sync --no-dev
+# Optional single-service deployment on Render. The default CMD remains web-only.
+RUN uv pip install supervisor==4.3.0
+ENV CELERY_RUN_USER=nobody
 
 
 # Copy source code
@@ -48,6 +51,7 @@ COPY apps/backend  ./apps/backend
 COPY alembic       ./alembic
 COPY alembic.ini   ./alembic.ini
 COPY entrypoint.sh ./entrypoint.sh
+COPY deploy/supervisord.conf ./deploy/supervisord.conf
 RUN sed -i 's/\r$//' ./entrypoint.sh && chmod +x ./entrypoint.sh
 
 # Add virtual environment to PATH

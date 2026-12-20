@@ -30,6 +30,7 @@ dependencies = [
     "sqlalchemy>=2.0.48",
     "textual>=8.1.1",
     "uvicorn>=0.42.0",
+    "pytest>=9.2.0",
 ]
 
 [dependency-groups]

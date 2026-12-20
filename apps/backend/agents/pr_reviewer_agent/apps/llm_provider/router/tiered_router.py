@@ -27,6 +27,7 @@ class TieredRouter:
         groq_primary_key: str | None = _UNSET,
         groq_fallback_key: str | None = _UNSET,
         groq_model: str | None = None,
+        groq_fallback_model: str | None = None,
         openai_key: str | None = _UNSET,
         openai_model: str | None = None,
     ) -> None:
@@ -36,9 +37,10 @@ class TieredRouter:
         self.groq_fallback_key = (
             config.GROQ_API_KEY_FALLBACK if groq_fallback_key is _UNSET else groq_fallback_key
         )
-        self.groq_model = groq_model or config.GROQ_MODEL or "openai/gpt-oss-120b"
-        self.openai_key = config.OPENAI_API_KEY if openai_key is _UNSET else openai_key
-        self.openai_model = openai_model or config.OPENAI_MODEL or "gpt-4o"
+        self.groq_model = groq_model or config.GROQ_MODEL_PRIMARY
+        self.groq_fallback_model = groq_fallback_model or groq_model or config.GROQ_MODEL_FALLBACK
+        self.openai_key = config.OPENAI_API_KEY_PRIMARY if openai_key is _UNSET else openai_key
+        self.openai_model = openai_model or config.OPENAI_MODEL_PRIMARY
 
     def resolve_plan(self, user_tier: str | None = None, *, force_dummy: bool = False) -> RoutePlan:
         tier = (user_tier or "free").strip().lower()
@@ -52,18 +54,13 @@ class TieredRouter:
                 fallback_provider=None,
             )
 
-        if tier in ("paid", "pro", "enterprise"):
-            if self.openai_key:
-                fallback_provider: ProviderType | None = "groq" if self.groq_primary_key else None
-                return RoutePlan(
-                    user_tier=tier,
-                    primary_provider="openai",
-                    primary_key_alias="openai_default",
-                    primary_model=self.openai_model,
-                    fallback_provider=fallback_provider,
-                    fallback_key_alias="primary" if fallback_provider else None,
-                    fallback_model=self.groq_model if fallback_provider else None,
-                )
+        if self.openai_key and (tier in ("paid", "pro", "enterprise") or not self.groq_primary_key):
+            return RoutePlan(
+                user_tier=tier,
+                primary_provider="openai",
+                primary_key_alias="openai_default",
+                primary_model=self.openai_model,
+            )
 
         # Free tier (or fallback for paid when OpenAI key not configured)
         if self.groq_primary_key:
@@ -75,17 +72,7 @@ class TieredRouter:
                 primary_model=self.groq_model,
                 fallback_provider="groq" if has_fallback_key else None,
                 fallback_key_alias="fallback" if has_fallback_key else None,
-                fallback_model=self.groq_model if has_fallback_key else None,
-            )
-
-        # If only OpenAI key is present
-        if self.openai_key:
-            return RoutePlan(
-                user_tier=tier,
-                primary_provider="openai",
-                primary_key_alias="openai_default",
-                primary_model=self.openai_model,
-                fallback_provider=None,
+                fallback_model=self.groq_fallback_model if has_fallback_key else None,
             )
 
         # No keys configured - use dummy

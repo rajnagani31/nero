@@ -1,304 +1,233 @@
-import React, { useState, useEffect, useCallback } from "react";
-import {
-  GitPullRequest,
-  Bug,
-  Info,
-} from "lucide-react";
+import React, { useState } from "react";
+import { AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
+import { GlobalScopeToolbar } from "@/components/ui/filters/GlobalScopeToolbar";
 import {
-  GlobalScopeToolbar,
-  GlobalFilterValues,
-} from "@/components/ui/filters/GlobalScopeToolbar";
+  AnalyticsEmptyState,
+  AnalyticsErrorState,
+  AnalyticsLoadingState,
+} from "@/features/dashboard/components/AnalyticsStates";
+import { MainSummaryBox } from "@/features/dashboard/components/MainSummaryBox";
 import { PRsReviewedPanel } from "@/features/dashboard/panels/PRsReviewedPanel";
 import { BugsCaughtPanel } from "@/features/dashboard/panels/BugsCaughtPanel";
 import { MergeTimePanel } from "@/features/dashboard/panels/MergeTimePanel";
 import { TopContributorsPanel } from "@/features/dashboard/panels/TopContributorsPanel";
 import { AddressedRatePanel } from "@/features/dashboard/panels/AddressedRatePanel";
 import { CommentRatingsPanel } from "@/features/dashboard/panels/CommentRatingsPanel";
-import {
-  fetchAnalyticsStats,
-  fetchAnalyticsCharts,
-  exportAnalyticsCsv,
-} from "@/services/analyticsApi";
-import {
-  AnalyticsStats,
-  AnalyticsChartsData,
-  AnalyticsSubTab,
-} from "@/types/analytics";
-import { cn } from "@/utils/cn";
+import { useAnalyticsData } from "@/hooks/useAnalyticsData";
+import { useAnalyticsFilters } from "@/hooks/useAnalyticsFilters";
+import { exportAnalyticsCsv } from "@/services/analyticsApi";
 
 export const AnalyticsPage: React.FC = () => {
-  // ─── Filter State ───────────────────────────────────────────────────
-  const [filters, setFilters] = useState<GlobalFilterValues>({
-    team: "all",
-    repo: "all",
-    author: "all",
-    period: "this_month",
-  });
-  const [activeSubTab, setActiveSubTab] = useState<AnalyticsSubTab>("pr");
+  const {
+    filters,
+    customRangeError,
+    yearError,
+    hasActiveFilters,
+    setTeams,
+    setRepos,
+    setAuthors,
+    setPeriod,
+    setSpecificYear,
+    setCustomRange,
+    setGranularity,
+    setTab,
+    clearFilters,
+  } = useAnalyticsFilters();
 
-  // ─── Data State ─────────────────────────────────────────────────────
-  const [stats, setStats] = useState<AnalyticsStats | null>(null);
-  const [charts, setCharts] = useState<AnalyticsChartsData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const {
+    teams,
+    repositories,
+    repositoriesLoading,
+    repositoriesError,
+    retryRepositories,
+    authors,
+    authorsLoading,
+    authorsError,
+    retryAuthors,
+    stats,
+    statsLoading,
+    statsError,
+    charts,
+    chartsLoading,
+    chartsError,
+    retryAnalytics,
+  } = useAnalyticsData(filters, { customRangeError, yearError });
+
   const [isExporting, setIsExporting] = useState(false);
 
-  // ─── Concurrent Data Loading (async-parallel) ───────────────────────
-  const loadData = useCallback(async () => {
-    try {
-      setLoading(true);
-      const queryParams = {
-        period: filters.period,
-        repo_id: filters.repo !== "all" ? filters.repo : undefined,
-        author: filters.author !== "all" ? filters.author : undefined,
-        tab: activeSubTab,
-      };
-
-      const [statsData, chartsData] = await Promise.all([
-        fetchAnalyticsStats(queryParams),
-        fetchAnalyticsCharts(queryParams),
-      ]);
-
-      setStats(statsData);
-      setCharts(chartsData);
-    } catch {
-      toast.error("Failed to load analytics metrics");
-    } finally {
-      setLoading(false);
-    }
-  }, [filters, activeSubTab]);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  const handleFilterChange = (key: keyof GlobalFilterValues, value: string) => {
-    setFilters((prev) => ({ ...prev, [key]: value }));
-  };
-
   const handleExport = async () => {
+    if (customRangeError || yearError) {
+      toast.error(customRangeError ?? yearError ?? "Invalid date filter");
+      return;
+    }
+
     try {
       setIsExporting(true);
-      await exportAnalyticsCsv({
-        period: filters.period,
-        repo_id: filters.repo !== "all" ? filters.repo : undefined,
-        author: filters.author !== "all" ? filters.author : undefined,
-      });
+      await exportAnalyticsCsv(filters);
       toast.success("Analytics CSV exported successfully");
-    } catch {
-      toast.error("Failed to export analytics CSV");
+    } catch (err) {
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to export analytics CSV";
+      toast.error(message);
     } finally {
       setIsExporting(false);
     }
   };
 
+  const rangeValidationMessage = customRangeError ?? yearError;
+
   return (
-    <div className="space-y-6 animate-fade-in font-sans min-h-full bg-[#0A0A0A]">
+    <div className="space-y-6 animate-fade-in font-sans min-h-full bg-[var(--greptile-canvas)] text-[var(--greptile-text-secondary)]">
       {/* ─── Page Title & Filter Toolbar ──────────────────────────── */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#262626] pb-5">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-[var(--greptile-border)] pb-5">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-[#FFFFFF] flex items-center gap-2.5">
+          <h1 className="text-xl font-bold tracking-tight text-[var(--greptile-text-primary)] flex items-center gap-2.5">
             <span>Analytics</span>
-            <span className="text-[#8A8A8A] font-normal text-base hidden sm:inline">
+            <span className="text-[var(--greptile-text-muted)] font-normal text-base hidden sm:inline">
               — How Nero is reviewing your pull requests
             </span>
           </h1>
-          <p className="text-xs text-[#8A8A8A] mt-1">
+          <p className="text-xs text-[var(--greptile-text-muted)] mt-1">
             Review velocity, defect detection rates, and engineering throughput across active repositories.
           </p>
         </div>
 
-        {/* Global Toolbar with Selectors & Export */}
         <GlobalScopeToolbar
           filters={filters}
-          onFilterChange={handleFilterChange}
+          teams={teams}
+          repositories={repositories}
+          repositoriesLoading={repositoriesLoading}
+          repositoriesError={repositoriesError}
+          onRetryRepositories={retryRepositories}
+          authors={authors}
+          authorsLoading={authorsLoading}
+          authorsError={authorsError}
+          onRetryAuthors={retryAuthors}
+          customRangeError={customRangeError}
+          yearError={yearError}
+          hasActiveFilters={hasActiveFilters}
+          onTeamsChange={setTeams}
+          onReposChange={setRepos}
+          onAuthorsChange={setAuthors}
+          onPeriodChange={setPeriod}
+          onYearChange={setSpecificYear}
+          onCustomRangeChange={setCustomRange}
+          onGranularityChange={setGranularity}
+          onClearFilters={clearFilters}
           onExport={handleExport}
           isExporting={isExporting}
         />
       </div>
 
-      {/* ─── 1 Unified Summary Box (housing Sub-Tabs & 4 KPIs) ──────── */}
-      <div className="rounded-none border border-[#262626] bg-[#111111] overflow-hidden">
-        {/* Top bar inside summary box: Sub-Tabs */}
-        <div className="flex items-center gap-1 px-4 py-2 border-b border-[#262626] bg-[#0E0E0E]">
+      {/* ─── Invalid Date Range Banner ────────────────────────────── */}
+      {rangeValidationMessage ? (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 px-4 py-3 rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-card)] text-xs text-[var(--nero-red)]"
+        >
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{rangeValidationMessage}</span>
+          </span>
           <button
             type="button"
-            onClick={() => setActiveSubTab("pr")}
-            className={cn(
-              "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-none transition-colors cursor-pointer",
-              activeSubTab === "pr"
-                ? "bg-[#1A1A1A] text-[#FFFFFF] border border-[#2E2E2E]"
-                : "text-[#8A8A8A] hover:text-[#EDEDED] border border-transparent hover:bg-[#161616]"
-            )}
+            onClick={clearFilters}
+            className="px-2.5 py-1 rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-surface-2)] text-[var(--greptile-text-primary)] hover:bg-[var(--greptile-card-hover)] transition-colors cursor-pointer"
           >
-            <GitPullRequest className="h-3.5 w-3.5 text-[#8A8A8A]" />
-            <span>PR Reviews</span>
+            Reset filters
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveSubTab("bug")}
-            className={cn(
-              "inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-none transition-colors cursor-pointer",
-              activeSubTab === "bug"
-                ? "bg-[#1A1A1A] text-[#FFFFFF] border border-[#2E2E2E]"
-                : "text-[#8A8A8A] hover:text-[#EDEDED] border border-transparent hover:bg-[#161616]"
-            )}
-          >
-            <Bug className="h-3.5 w-3.5 text-[#8A8A8A]" />
-            <span>Bugs Caught</span>
-          </button>
-        </div>
-
-        {/* 4 KPI Metrics Side-by-Side in 1 Unified Box */}
-        {loading && !stats ? (
-          <KPISkeletonGrid />
-        ) : stats ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#262626]">
-            {/* Stat 1: Total PRs */}
-            <KPIStatCell
-              title="Total PRs"
-              value={stats.total_prs}
-              delta={stats.prs_delta_pct}
-              tooltip="Pull requests processed in period"
-              subtitle="Pull requests processed in period"
-            />
-
-            {/* Stat 2: Total Reviews */}
-            <KPIStatCell
-              title="Total Reviews"
-              value={stats.total_reviews}
-              delta={stats.reviews_delta_pct}
-              tooltip="Autonomous reviews completed"
-              subtitle="Autonomous reviews completed"
-            />
-
-            {/* Stat 3: Avg Merge Time */}
-            <KPIStatCell
-              title="Avg Merge Time"
-              value={stats.avg_merge_time_display}
-              delta={stats.merge_time_delta_pct}
-              tooltip="PR open to merge turnaround"
-              subtitle="PR open to merge turnaround"
-            />
-
-            {/* Stat 4: # of Bugs Caught */}
-            <KPIStatCell
-              title="# of bugs caught"
-              value={stats.bugs_caught}
-              delta={`in ${stats.bugs_caught_repos_count} repos`}
-              tooltip="Caught before protected branch merge"
-              subtitle="Caught before protected branch merge"
-            />
-          </div>
-        ) : null}
-      </div>
-
-      {/* ─── 6 Interactive Chart Panels (Equal 2-Column Grid) ──────── */}
-      {loading && !charts ? (
-        <ChartSkeletonGrid />
-      ) : charts ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 auto-rows-fr">
-          {/* Panel 1: PRs Reviewed */}
-          <PRsReviewedPanel
-            series={charts.prs_reviewed.series}
-            breakdown={charts.prs_reviewed.breakdown}
-          />
-
-          {/* Panel 2: Bugs Caught */}
-          <BugsCaughtPanel
-            series={charts.bugs_caught.series}
-            breakdown={charts.bugs_caught.breakdown}
-            severityBreakdown={charts.bugs_caught.severity_breakdown}
-          />
-
-          {/* Panel 3: Average Time to Merge */}
-          <MergeTimePanel
-            series={charts.avg_merge_time.series}
-            breakdown={charts.avg_merge_time.breakdown}
-          />
-
-          {/* Panel 4: Top Contributors */}
-          <TopContributorsPanel
-            series={charts.top_contributors.series}
-            breakdown={charts.top_contributors.breakdown}
-          />
-
-          {/* Panel 5: Addressed Rate */}
-          <AddressedRatePanel
-            series={charts.addressed_rate.series}
-            breakdown={charts.addressed_rate.breakdown}
-          />
-
-          {/* Panel 6: Comment Ratings */}
-          <CommentRatingsPanel data={charts.comment_ratings} />
         </div>
       ) : null}
+
+      {/* ─── Main Summary Box ─────────────────────────────────────── */}
+      <MainSummaryBox
+        tab={filters.tab}
+        onTabChange={setTab}
+        stats={stats}
+        loading={statsLoading}
+        error={statsError}
+        onRetry={retryAnalytics}
+      />
+
+      {/* ─── 6 Interactive Chart Panels (Equal 2-Column Grid) ──────── */}
+      {chartsLoading ? (
+        <ChartSkeletonGrid />
+      ) : chartsError ? (
+        <AnalyticsErrorState
+          title="Failed to load analytics charts"
+          message={chartsError.message}
+          onRetry={retryAnalytics}
+        />
+      ) : charts ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 auto-rows-fr">
+          <PRsReviewedPanel
+            filters={filters}
+            series={charts.prs_reviewed.series}
+            topRepos={charts.prs_reviewed.top_repos}
+            prsWithMostComments={charts.prs_reviewed.prs_with_most_comments}
+            headlineValue={charts.prs_reviewed.headline_value}
+            onRetry={retryAnalytics}
+          />
+          <BugsCaughtPanel
+            filters={filters}
+            series={charts.bugs_caught.series}
+            topRepos={charts.bugs_caught.top_repos}
+            severityBreakdown={
+              charts.bugs_caught.severity_breakdown ??
+              charts.bugs_caught.severity
+            }
+            onRetry={retryAnalytics}
+          />
+          <MergeTimePanel
+            filters={filters}
+            series={charts.avg_merge_time.series}
+            topRepos={charts.avg_merge_time.top_repos}
+            periodAverage={charts.avg_merge_time.period_average}
+            deltaPct={charts.avg_merge_time.delta_pct}
+            onRetry={retryAnalytics}
+          />
+          <TopContributorsPanel
+            series={charts.top_contributors.series}
+            breakdown={
+              charts.top_contributors.breakdown.length > 0
+                ? charts.top_contributors.breakdown
+                : (charts.top_contributors.contributors ?? [])
+            }
+            onRetry={retryAnalytics}
+          />
+          <AddressedRatePanel
+            series={charts.addressed_rate.series}
+            topRepos={charts.addressed_rate.top_repos}
+            headlinePct={charts.addressed_rate.headline_pct}
+            addressedCount={charts.addressed_rate.addressed_count}
+            totalCount={charts.addressed_rate.total_count}
+            deltaPts={charts.addressed_rate.delta_pts}
+            periodAverage={charts.addressed_rate.period_average}
+            onRetry={retryAnalytics}
+          />
+          <CommentRatingsPanel
+            data={charts.comment_ratings}
+            onRetry={retryAnalytics}
+          />
+        </div>
+      ) : (
+        <AnalyticsEmptyState message="No chart metrics available for the selected filters." />
+      )}
     </div>
   );
 };
 
-// ─── Subcomponent: KPIStatCell (Unified in Summary Box) ─────────────
-interface KPIStatCellProps {
-  title: string;
-  value: string | number;
-  delta?: string;
-  tooltip: string;
-  subtitle: string;
-}
-
-const KPIStatCell: React.FC<KPIStatCellProps> = React.memo(
-  ({ title, value, delta, tooltip, subtitle }) => {
-    return (
-      <div className="p-4 space-y-2 hover:bg-[#141414] transition-colors">
-        <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-[#8A8A8A]">
-          <span>{title}</span>
-          <span title={tooltip} className="cursor-help text-[#5A5A5A] hover:text-[#8A8A8A]">
-            <Info className="h-3.5 w-3.5" />
-          </span>
-        </div>
-        <div className="flex items-baseline justify-between gap-2">
-          <div className="text-2xl font-bold font-mono tabular-nums text-[#FFFFFF]">
-            {value}
-          </div>
-          {delta ? (
-            <span className="px-1.5 py-0.5 rounded-[2px] text-[11px] font-mono font-medium border border-[#065F46] bg-[#064E3B] text-[#34D399]">
-              {delta}
-            </span>
-          ) : null}
-        </div>
-        <p className="text-[11px] text-[#8A8A8A] truncate">
-          {subtitle}
-        </p>
-      </div>
-    );
-  }
-);
-KPIStatCell.displayName = "KPIStatCell";
-
-// ─── Subcomponent: KPISkeletonGrid (Hoisted) ───────────────────────
-const KPISkeletonGrid: React.FC = () => (
-  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#262626]">
-    {[1, 2, 3, 4].map((i) => (
-      <div key={i} className="p-4 space-y-2 animate-pulse">
-        <div className="h-3 w-20 rounded-none bg-white/[0.04]" />
-        <div className="h-7 w-28 rounded-none bg-white/[0.06]" />
-        <div className="h-3 w-36 rounded-none bg-white/[0.03]" />
-      </div>
-    ))}
-  </div>
-);
-
-// ─── Subcomponent: ChartSkeletonGrid (Hoisted) ─────────────────────
 const ChartSkeletonGrid: React.FC = () => (
   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-    {[1, 2, 3, 4, 5, 6].map((i) => (
+    {[1, 2, 3, 4, 5, 6].map((idx) => (
       <div
-        key={i}
-        className="rounded-none border border-[#262626] bg-[#111111] p-5 space-y-4 animate-pulse h-[360px]"
+        key={idx}
+        className="rounded-none border border-[var(--greptile-border)] bg-[var(--greptile-card)] p-5 h-[380px]"
       >
-        <div className="h-4 w-44 rounded-none bg-white/[0.05]" />
-        <div className="h-[200px] w-full rounded-none bg-white/[0.02]" />
-        <div className="h-3 w-32 rounded-none bg-white/[0.04]" />
+        <AnalyticsLoadingState variant="panel" />
       </div>
     ))}
   </div>

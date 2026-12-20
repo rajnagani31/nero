@@ -29,8 +29,7 @@ def should_continue_or_failover(state: FileReviewState) -> str:
     error = state.get("error")
     attempt_count = state.get("attempt_count", 0)
 
-    # If error occurred and retry limit not reached (max 2 attempts across providers)
-    if error and attempt_count < 2:
+    if error and state.get("fallback_route") and attempt_count < 2:
         logger.warning(
             "Routing to failover node (attempt=%d, error=%s)",
             attempt_count,

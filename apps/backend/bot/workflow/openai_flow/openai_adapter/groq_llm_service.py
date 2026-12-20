@@ -1,35 +1,23 @@
 from langchain_groq import ChatGroq
-from langchain_core.messages import HumanMessage
-import os
-from dotenv import load_dotenv
-from langchain_openai import ChatOpenAI
 
-
-
-load_dotenv()
-
-# Ensure GROQ_API_KEY is available if GROQ_API_KEY_PRIMARY is set
-if not os.getenv("GROQ_API_KEY") and os.getenv("GROQ_API_KEY_PRIMARY"):
-    os.environ["GROQ_API_KEY"] = os.environ["GROQ_API_KEY_PRIMARY"]
+from apps.backend.bot.application import config
 
 
 class GroqLLMService:
-
-    def __init__(self, model_name: str ) -> None:
-        self.api_key = os.getenv("GROQ_API_KEY") or os.getenv("GROQ_API_KEY_PRIMARY")
-        self.model_name = "openai/gpt-oss-20b" if model_name else None
-
-        if self.api_key is None:
-            raise ValueError("GROQ_API_KEY is not found")
-        
+    def __init__(self) -> None:
+        self.api_key = config.GROQ_API_KEY_PRIMARY
+        self.model_name = config.GROQ_CHAT_MODEL
+        if not self.api_key:
+            raise ValueError("GROQ_API_KEY_PRIMARY is not configured")
         self._chat_model = None
 
     def bind_tools(self, tools: list):
-        print(f"Binding tools: {[tool.name for tool in tools]} to model: {self.model_name}")
-        model = ChatGroq(
-            model = self.model_name,
-            streaming=True
-        )
-        print('groq llm used')
-        self._chat_model = model.bind_tools(tools) if tools else model
+        def build(key: str, model: str):
+            client = ChatGroq(groq_api_key=key, model=model, streaming=True)
+            return client.bind_tools(tools) if tools else client
+
+        self._chat_model = build(self.api_key, self.model_name)
+        if config.GROQ_API_KEY_FALLBACK:
+            fallback = build(config.GROQ_API_KEY_FALLBACK, config.GROQ_CHAT_FALLBACK_MODEL)
+            self._chat_model = self._chat_model.with_fallbacks([fallback])
         return self

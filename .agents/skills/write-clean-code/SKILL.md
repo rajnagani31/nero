@@ -114,6 +114,7 @@ Always verify these standards before marking any task as complete:
 * [ ] **Layer Integrity**: Are routers thin and free of direct SQL/ORM queries?
 * [ ] **No Silent Fallbacks**: Does the code surface failures explicitly rather than hiding them behind fake defaults? (See [Rule 1: No Silent Fallbacks](../rules/no-silent-fallbacks.md))
 * [ ] **No Hardcoded Values**: Are all statuses, limits, and magic strings extracted to Enums/constants? (See [Rule 2: No Hardcoded Data](../rules/no-hardcoded-data.md))
+* [ ] **Strict Input Validation (No Implicit `else` Assumptions)**: Do all filters, enums, and API parameters explicitly match every supported value and raise a typed `400`/`422` validation error on unknown inputs (e.g., from curl/Postman) instead of silently falling back via `else`?
 * [ ] **Zero Raw Dicts**: Are all function signatures, requests, and responses explicitly typed?
 * [ ] **Error Handling**: Are custom, typed domain exceptions used instead of generic exceptions?
 * [ ] **Single Responsibility**: Does each file and class have one clear, well-defined purpose?
