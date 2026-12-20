@@ -166,7 +166,7 @@ export const AnalyticsPage: React.FC = () => {
           <PRsReviewedPanel
             filters={filters}
             series={charts.prs_reviewed.series}
-            breakdown={charts.prs_reviewed.breakdown}
+            topRepos={charts.prs_reviewed.top_repos}
             prsWithMostComments={charts.prs_reviewed.prs_with_most_comments}
             headlineValue={charts.prs_reviewed.headline_value}
             onRetry={retryAnalytics}
@@ -174,7 +174,7 @@ export const AnalyticsPage: React.FC = () => {
           <BugsCaughtPanel
             filters={filters}
             series={charts.bugs_caught.series}
-            breakdown={charts.bugs_caught.breakdown}
+            topRepos={charts.bugs_caught.top_repos}
             severityBreakdown={
               charts.bugs_caught.severity_breakdown ??
               charts.bugs_caught.severity
@@ -184,7 +184,7 @@ export const AnalyticsPage: React.FC = () => {
           <MergeTimePanel
             filters={filters}
             series={charts.avg_merge_time.series}
-            breakdown={charts.avg_merge_time.breakdown}
+            topRepos={charts.avg_merge_time.top_repos}
             periodAverage={charts.avg_merge_time.period_average}
             deltaPct={charts.avg_merge_time.delta_pct}
             onRetry={retryAnalytics}
@@ -200,7 +200,7 @@ export const AnalyticsPage: React.FC = () => {
           />
           <AddressedRatePanel
             series={charts.addressed_rate.series}
-            breakdown={charts.addressed_rate.breakdown}
+            topRepos={charts.addressed_rate.top_repos}
             headlinePct={charts.addressed_rate.headline_pct}
             addressedCount={charts.addressed_rate.addressed_count}
             totalCount={charts.addressed_rate.total_count}

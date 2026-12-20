@@ -12,6 +12,7 @@ from ..schema import (
     RepoMetricItem,
 )
 from .bucketing import (
+    TOP_REPOS_LIMIT,
     TimeBucket,
     bucket_key_for_datetime,
     compute_period_delta_pct,
@@ -72,7 +73,6 @@ def build_avg_merge_time_panel(
         empty_series = map_values_to_chart_points(buckets, {})
         return AvgMergeTimePanelData(
             series=empty_series,
-            breakdown=[],
             top_repos=[],
             period_average=None,
             delta_pct=None,
@@ -98,7 +98,6 @@ def build_avg_merge_time_panel(
         empty_series = map_values_to_chart_points(buckets, {})
         return AvgMergeTimePanelData(
             series=empty_series,
-            breakdown=[],
             top_repos=[],
             period_average=None,
             delta_pct=None,
@@ -134,11 +133,10 @@ def build_avg_merge_time_panel(
             for repo_id, values in repo_durations.items()
         ],
         key=lambda item: (-item.value, item.repo_name),
-    )[:5]
+    )[:TOP_REPOS_LIMIT]
 
     return AvgMergeTimePanelData(
         series=series,
-        breakdown=top_repos,
         top_repos=top_repos,
         period_average=period_average,
         delta_pct=delta_pct,

@@ -27,7 +27,7 @@ import { cn } from "@/utils/cn";
 interface BugsCaughtPanelProps {
   filters: AnalyticsFilterState;
   series: ChartPoint[];
-  breakdown: RepoMetricItem[];
+  topRepos: RepoMetricItem[];
   severityBreakdown?: SeverityBreakdown;
   onRetry?: () => void;
 }
@@ -64,13 +64,13 @@ function formatSeverityTriggerLabel(severities: SeverityLevel[]): string {
 }
 
 export const BugsCaughtPanel: React.FC<BugsCaughtPanelProps> = React.memo(
-  ({ filters, series, breakdown, severityBreakdown, onRetry }) => {
+  ({ filters, series, topRepos, severityBreakdown, onRetry }) => {
     const [selectedSeverities, setSelectedSeverities] = useState<
       SeverityLevel[]
     >([...DEFAULT_ACTIVE_SEVERITIES]);
     const [customData, setCustomData] = useState<{
       series: ChartPoint[];
-      breakdown: RepoMetricItem[];
+      topRepos: RepoMetricItem[];
       severityBreakdown?: SeverityBreakdown;
     } | null>(null);
     const [loading, setLoading] = useState(false);
@@ -100,7 +100,7 @@ export const BugsCaughtPanel: React.FC<BugsCaughtPanelProps> = React.memo(
           if (controller.signal.aborted) return;
           setCustomData({
             series: charts.bugs_caught.series,
-            breakdown: charts.bugs_caught.breakdown,
+            topRepos: charts.bugs_caught.top_repos,
             severityBreakdown:
               charts.bugs_caught.severity_breakdown ??
               charts.bugs_caught.severity,
@@ -138,11 +138,11 @@ export const BugsCaughtPanel: React.FC<BugsCaughtPanelProps> = React.memo(
     const activeBreakdown = useMemo(
       () =>
         usingDefault
-          ? Array.isArray(breakdown)
-            ? breakdown
+          ? Array.isArray(topRepos)
+            ? topRepos
             : []
-          : customData?.breakdown ?? [],
-      [usingDefault, breakdown, customData]
+          : customData?.topRepos ?? [],
+      [usingDefault, topRepos, customData]
     );
 
     const activeSeverityTotals = usingDefault
@@ -169,13 +169,8 @@ export const BugsCaughtPanel: React.FC<BugsCaughtPanelProps> = React.memo(
           return sum + (typeof count === "number" ? count : 0);
         }, 0);
       }
-      const numericValues = activeSeries
-        .map((pt) => pt.value)
-        .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
-      return numericValues.length > 0
-        ? numericValues.reduce((sum, v) => sum + v, 0)
-        : null;
-    }, [activeSeverityTotals, selectedSeverities, activeSeries]);
+      return null;
+    }, [activeSeverityTotals, selectedSeverities]);
 
     const hasChartData = activeSeries.some(
       (pt) =>

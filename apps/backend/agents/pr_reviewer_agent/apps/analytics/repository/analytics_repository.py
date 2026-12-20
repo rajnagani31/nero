@@ -1,3 +1,6 @@
+from datetime import datetime
+from typing import Optional
+
 from sqlalchemy import String, cast, desc, func
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -92,11 +95,15 @@ class AnalyticsRepository:
 
     def list_completed_reviews_with_pr(
         self, filters: BaseWorkspaceFilter
-    ) -> list[tuple[ReviewJob, PullRequest]]:
-        """Return all completed ReviewJob rows joined with their PullRequest in scope."""
+    ) -> list[tuple[Optional[datetime], Optional[datetime], PullRequest]]:
+        """Return (finished_at, queued_at, PullRequest) for completed reviews in scope."""
         try:
             query = (
-                self.db.query(ReviewJob, PullRequest)
+                self.db.query(
+                    ReviewJob.finished_at,
+                    ReviewJob.queued_at,
+                    PullRequest,
+                )
                 .join(PullRequest, ReviewJob.pr_id == PullRequest.id)
                 .filter(cast(ReviewJob.status, String).in_(_COMPLETED_REVIEW_STATUS_VALUES))
             )

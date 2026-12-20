@@ -6,6 +6,8 @@ from ..core.enums import AnalyticsGranularityEnum, AnalyticsPeriodEnum
 from ..core.exceptions import InvalidAnalyticsFilterError
 from ..schema.analytics_schema import ChartPoint
 
+TOP_REPOS_LIMIT = 3
+
 
 @dataclass(frozen=True, slots=True)
 class TimeBucket:

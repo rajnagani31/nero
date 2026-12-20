@@ -9,7 +9,7 @@ from ..schema import (
     RepoMetricItem,
     SeverityBreakdown,
 )
-from .bucketing import TimeBucket, bucket_key_for_datetime
+from .bucketing import TOP_REPOS_LIMIT, TimeBucket, bucket_key_for_datetime
 
 
 def build_bugs_caught_panel(
@@ -104,12 +104,11 @@ def build_bugs_caught_panel(
         )
         for rid, count in sorted(
             repo_totals.items(), key=lambda item: (-item[1], item[0])
-        )[:5]
+        )[:TOP_REPOS_LIMIT]
     ]
 
     return BugsCaughtPanelData(
         series=series,
-        breakdown=top_repos,
         top_repos=top_repos,
         severity_breakdown=breakdown,
         severity=breakdown,

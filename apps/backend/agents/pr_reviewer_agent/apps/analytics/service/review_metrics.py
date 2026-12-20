@@ -14,6 +14,7 @@ from ..schema import (
     RepoMetricItem,
 )
 from .bucketing import (
+    TOP_REPOS_LIMIT,
     TimeBucket,
     bucket_key_for_datetime,
     map_values_to_chart_points,
@@ -101,15 +102,15 @@ def build_prs_reviewed_panel(
     snapshot = compute_pr_review_metrics(repo, filters)
     jobs_with_prs = repo.list_completed_reviews_with_pr(filters)
 
-    reviewed_pr_ids = sorted({pr.id for _, pr in jobs_with_prs})
+    reviewed_pr_ids = sorted({pr.id for _, _, pr in jobs_with_prs})
     findings_by_pr = repo.count_findings_by_pr(reviewed_pr_ids)
 
     prs_by_bucket: dict[str, set[int]] = defaultdict(set)
     reviews_by_bucket: dict[str, int] = defaultdict(int)
     reviews_by_repo: dict[int, int] = defaultdict(int)
 
-    for job, pr in jobs_with_prs:
-        ts = job.finished_at or job.queued_at or pr.created_at
+    for finished_at, queued_at, pr in jobs_with_prs:
+        ts = finished_at or queued_at or pr.created_at
         if ts is not None:
             key = bucket_key_for_datetime(ts, granularity)
             prs_by_bucket[key].add(pr.id)
@@ -145,7 +146,7 @@ def build_prs_reviewed_panel(
         )
         for rid, count in sorted(
             reviews_by_repo.items(), key=lambda item: (-item[1], item[0])
-        )[:5]
+        )[:TOP_REPOS_LIMIT]
     ]
 
     top_commented = [
@@ -161,7 +162,6 @@ def build_prs_reviewed_panel(
 
     return PRsReviewedPanelData(
         series=series,
-        breakdown=top_repos,
         top_repos=top_repos,
         prs_with_most_comments=top_commented,
         headline_value=_select_headline_value(snapshot, metric),

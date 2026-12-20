@@ -200,22 +200,19 @@ export interface AnalyticsCharts {
   group_by: string;
   prs_reviewed: {
     series: ChartPoint[];
-    breakdown: RepoMetricItem[];
-    top_repos?: RepoMetricItem[];
+    top_repos: RepoMetricItem[];
     prs_with_most_comments?: PRCommentLeaderboardItem[];
     headline_value?: number | null;
   };
   bugs_caught: {
     series: ChartPoint[];
-    breakdown: RepoMetricItem[];
-    top_repos?: RepoMetricItem[];
+    top_repos: RepoMetricItem[];
     severity_breakdown?: SeverityBreakdown;
     severity?: SeverityBreakdown;
   };
   avg_merge_time: {
     series: ChartPoint[];
-    breakdown: RepoMetricItem[];
-    top_repos?: RepoMetricItem[];
+    top_repos: RepoMetricItem[];
     period_average?: number | null;
     delta_pct?: string | null;
   };
@@ -226,8 +223,7 @@ export interface AnalyticsCharts {
   };
   addressed_rate: {
     series: ChartPoint[];
-    breakdown: RepoMetricItem[];
-    top_repos?: RepoMetricItem[];
+    top_repos: RepoMetricItem[];
     headline_pct?: number | null;
     addressed_count?: number | null;
     total_count?: number | null;

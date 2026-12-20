@@ -24,7 +24,7 @@ import { cn } from "@/utils/cn";
 interface MergeTimePanelProps {
   filters: AnalyticsFilterState;
   series: ChartPoint[];
-  breakdown: RepoMetricItem[];
+  topRepos: RepoMetricItem[];
   periodAverage?: number | null;
   deltaPct?: string | null;
   onRetry?: () => void;
@@ -48,12 +48,12 @@ const AGGREGATION_OPTIONS: ReadonlyArray<{
 ] as const;
 
 export const MergeTimePanel: React.FC<MergeTimePanelProps> = React.memo(
-  ({ filters, series, breakdown, periodAverage, deltaPct, onRetry }) => {
+  ({ filters, series, topRepos, periodAverage, deltaPct, onRetry }) => {
     const [aggregation, setAggregation] =
       useState<MergeTimeAggregation>("median");
     const [customData, setCustomData] = useState<{
       series: ChartPoint[];
-      breakdown: RepoMetricItem[];
+      topRepos: RepoMetricItem[];
       periodAverage?: number | null;
       deltaPct?: string | null;
     } | null>(null);
@@ -78,7 +78,7 @@ export const MergeTimePanel: React.FC<MergeTimePanelProps> = React.memo(
           if (controller.signal.aborted) return;
           setCustomData({
             series: charts.avg_merge_time.series,
-            breakdown: charts.avg_merge_time.breakdown,
+            topRepos: charts.avg_merge_time.top_repos,
             periodAverage: charts.avg_merge_time.period_average,
             deltaPct: charts.avg_merge_time.delta_pct,
           });
@@ -116,15 +116,15 @@ export const MergeTimePanel: React.FC<MergeTimePanelProps> = React.memo(
       [aggregation, series, customData]
     );
 
-    const activeBreakdown = useMemo(() => {
-      const raw =
+    const activeBreakdown = useMemo(
+      () =>
         aggregation === "median"
-          ? Array.isArray(breakdown)
-            ? breakdown
+          ? Array.isArray(topRepos)
+            ? topRepos
             : []
-          : customData?.breakdown ?? [];
-      return [...raw].sort((a, b) => b.value - a.value);
-    }, [aggregation, breakdown, customData]);
+          : customData?.topRepos ?? [],
+      [aggregation, topRepos, customData]
+    );
 
     const resolvedPeriodAverage = useMemo(() => {
       const explicit =
@@ -132,12 +132,8 @@ export const MergeTimePanel: React.FC<MergeTimePanelProps> = React.memo(
       if (typeof explicit === "number" && Number.isFinite(explicit)) {
         return explicit;
       }
-      const numeric = activeSeries
-        .map((pt) => pt.value)
-        .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
-      if (numeric.length === 0) return null;
-      return numeric.reduce((sum, v) => sum + v, 0) / numeric.length;
-    }, [aggregation, periodAverage, customData, activeSeries]);
+      return null;
+    }, [aggregation, periodAverage, customData]);
 
     const activeDelta =
       aggregation === "median" ? deltaPct : customData?.deltaPct;

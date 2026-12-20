@@ -29,7 +29,7 @@ import { cn } from "@/utils/cn";
 interface PRsReviewedPanelProps {
   filters: AnalyticsFilterState;
   series: ChartPoint[];
-  breakdown: RepoMetricItem[];
+  topRepos: RepoMetricItem[];
   prsWithMostComments?: PRCommentLeaderboardItem[];
   headlineValue?: number | null;
   onRetry?: () => void;
@@ -85,7 +85,7 @@ export const PRsReviewedPanel: React.FC<PRsReviewedPanelProps> = React.memo(
   ({
     filters,
     series,
-    breakdown,
+    topRepos,
     prsWithMostComments,
     headlineValue,
     onRetry,
@@ -94,7 +94,7 @@ export const PRsReviewedPanel: React.FC<PRsReviewedPanelProps> = React.memo(
       useState<Kpi1Metric>("prs_reviewed");
     const [metricData, setMetricData] = useState<{
       series: ChartPoint[];
-      breakdown: RepoMetricItem[];
+      topRepos: RepoMetricItem[];
       prsWithMostComments?: PRCommentLeaderboardItem[];
       headlineValue?: number | null;
     } | null>(null);
@@ -123,7 +123,7 @@ export const PRsReviewedPanel: React.FC<PRsReviewedPanelProps> = React.memo(
           if (controller.signal.aborted) return;
           setMetricData({
             series: charts.prs_reviewed.series,
-            breakdown: charts.prs_reviewed.breakdown,
+            topRepos: charts.prs_reviewed.top_repos,
             prsWithMostComments: charts.prs_reviewed.prs_with_most_comments,
             headlineValue: charts.prs_reviewed.headline_value,
           });
@@ -165,11 +165,11 @@ export const PRsReviewedPanel: React.FC<PRsReviewedPanelProps> = React.memo(
     const activeBreakdown = useMemo(
       () =>
         selectedMetric === "prs_reviewed"
-          ? Array.isArray(breakdown)
-            ? breakdown
+          ? Array.isArray(topRepos)
+            ? topRepos
             : []
-          : metricData?.breakdown ?? [],
-      [selectedMetric, breakdown, metricData]
+          : metricData?.topRepos ?? [],
+      [selectedMetric, topRepos, metricData]
     );
 
     const activePrLeaderboard = useMemo(
@@ -188,18 +188,8 @@ export const PRsReviewedPanel: React.FC<PRsReviewedPanelProps> = React.memo(
       if (typeof explicit === "number" && Number.isFinite(explicit)) {
         return activeOption.allowDecimals ? explicit.toFixed(1) : `${explicit}`;
       }
-      const numericPoints = activeSeries
-        .map((pt) => pt.value)
-        .filter((val): val is number => typeof val === "number" && Number.isFinite(val));
-      if (numericPoints.length === 0) return "—";
-      if (activeOption.allowDecimals) {
-        const avg =
-          numericPoints.reduce((sum, v) => sum + v, 0) / numericPoints.length;
-        return avg.toFixed(1);
-      }
-      const total = numericPoints.reduce((sum, v) => sum + v, 0);
-      return `${total}`;
-    }, [selectedMetric, headlineValue, metricData, activeSeries, activeOption]);
+      return "—";
+    }, [selectedMetric, headlineValue, metricData, activeOption]);
 
     const hasSeriesData = activeSeries.some(
       (pt) => typeof pt.value === "number" && pt.value !== null

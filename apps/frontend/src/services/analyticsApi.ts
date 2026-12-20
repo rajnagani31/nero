@@ -433,10 +433,7 @@ export async function fetchAnalyticsCharts(
     group_by: typeof data.group_by === "string" ? data.group_by : filters.group_by,
     prs_reviewed: {
       series: asChartPointArray(prsReviewed.series),
-      breakdown: asRepoMetricArray(prsReviewed.breakdown, prsReviewed.top_repos),
-      top_repos: Array.isArray(prsReviewed.top_repos)
-        ? (prsReviewed.top_repos as RepoMetricItem[])
-        : undefined,
+      top_repos: asRepoMetricArray(prsReviewed.top_repos, prsReviewed.breakdown),
       prs_with_most_comments: Array.isArray(prsReviewed.prs_with_most_comments)
         ? (prsReviewed.prs_with_most_comments as PRCommentLeaderboardItem[])
         : undefined,
@@ -448,10 +445,7 @@ export async function fetchAnalyticsCharts(
     },
     bugs_caught: {
       series: asChartPointArray(bugsCaught.series),
-      breakdown: asRepoMetricArray(bugsCaught.breakdown, bugsCaught.top_repos),
-      top_repos: Array.isArray(bugsCaught.top_repos)
-        ? (bugsCaught.top_repos as RepoMetricItem[])
-        : undefined,
+      top_repos: asRepoMetricArray(bugsCaught.top_repos, bugsCaught.breakdown),
       severity_breakdown: severityBreakdown,
       severity: isRecord(bugsCaught.severity)
         ? (bugsCaught.severity as unknown as SeverityBreakdown)
@@ -459,10 +453,7 @@ export async function fetchAnalyticsCharts(
     },
     avg_merge_time: {
       series: asChartPointArray(avgMergeTime.series),
-      breakdown: asRepoMetricArray(avgMergeTime.breakdown, avgMergeTime.top_repos),
-      top_repos: Array.isArray(avgMergeTime.top_repos)
-        ? (avgMergeTime.top_repos as RepoMetricItem[])
-        : undefined,
+      top_repos: asRepoMetricArray(avgMergeTime.top_repos, avgMergeTime.breakdown),
       period_average:
         typeof avgMergeTime.period_average === "number" ||
         avgMergeTime.period_average === null
@@ -485,10 +476,7 @@ export async function fetchAnalyticsCharts(
     },
     addressed_rate: {
       series: asChartPointArray(addressedRate.series),
-      breakdown: asRepoMetricArray(addressedRate.breakdown, addressedRate.top_repos),
-      top_repos: Array.isArray(addressedRate.top_repos)
-        ? (addressedRate.top_repos as RepoMetricItem[])
-        : undefined,
+      top_repos: asRepoMetricArray(addressedRate.top_repos, addressedRate.breakdown),
       headline_pct:
         typeof addressedRate.headline_pct === "number" ||
         addressedRate.headline_pct === null

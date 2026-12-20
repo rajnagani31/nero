@@ -168,7 +168,7 @@ class AnalyticsService:
             mean_comments_delta_pct=mean_comments_delta_pct,
             bugs_delta_pct=bugs_delta_pct,
             addressed_rate_delta_pct=None,
-            is_small_sample=0 < current_reviews.prs_reviewed < 5,
+            is_small_sample=0 < current_reviews.prs_reviewed < 10,
         )
 
     def get_charts(self, filters: AnalyticsFilterParams) -> AnalyticsChartsResponse:

@@ -15,7 +15,7 @@ import type { ChartPoint, RepoMetricItem } from "@/types/analytics";
 
 interface AddressedRatePanelProps {
   series: ChartPoint[];
-  breakdown: RepoMetricItem[];
+  topRepos: RepoMetricItem[];
   headlinePct?: number | null;
   addressedCount?: number | null;
   totalCount?: number | null;
@@ -27,7 +27,7 @@ interface AddressedRatePanelProps {
 export const AddressedRatePanel: React.FC<AddressedRatePanelProps> = React.memo(
   ({
     series,
-    breakdown,
+    topRepos,
     headlinePct,
     addressedCount,
     totalCount,
@@ -40,30 +40,23 @@ export const AddressedRatePanel: React.FC<AddressedRatePanelProps> = React.memo(
       [series]
     );
     const safeBreakdown = useMemo(
-      () => (Array.isArray(breakdown) ? breakdown : []),
-      [breakdown]
+      () => (Array.isArray(topRepos) ? topRepos : []),
+      [topRepos]
     );
 
     const resolvedPeriodAverage = useMemo(() => {
       if (typeof periodAverage === "number" && Number.isFinite(periodAverage)) {
         return periodAverage;
       }
-      const numeric = safeSeries
-        .map((pt) => pt.value)
-        .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
-      if (numeric.length === 0) return null;
-      return numeric.reduce((sum, v) => sum + v, 0) / numeric.length;
-    }, [periodAverage, safeSeries]);
+      return null;
+    }, [periodAverage]);
 
     const resolvedHeadlinePct = useMemo(() => {
       if (typeof headlinePct === "number" && Number.isFinite(headlinePct)) {
         return Math.round(headlinePct);
       }
-      if (resolvedPeriodAverage !== null) {
-        return Math.round(resolvedPeriodAverage);
-      }
       return null;
-    }, [headlinePct, resolvedPeriodAverage]);
+    }, [headlinePct]);
 
     const hasSeriesData = safeSeries.some(
       (pt) => typeof pt.value === "number" && pt.value !== null

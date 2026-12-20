@@ -133,7 +133,6 @@ class CommentRatingsData(BaseModel):
 
 class PRsReviewedPanelData(BaseModel):
     series: List[ChartPoint] = Field(default_factory=list)
-    breakdown: List[RepoMetricItem] = Field(default_factory=list)
     top_repos: List[RepoMetricItem] = Field(default_factory=list)
     prs_with_most_comments: List[PRCommentLeaderboardItem] = Field(default_factory=list)
     headline_value: Optional[float] = None
@@ -141,7 +140,6 @@ class PRsReviewedPanelData(BaseModel):
 
 class BugsCaughtPanelData(BaseModel):
     series: List[ChartPoint] = Field(default_factory=list)
-    breakdown: List[RepoMetricItem] = Field(default_factory=list)
     top_repos: List[RepoMetricItem] = Field(default_factory=list)
     severity_breakdown: SeverityBreakdown = Field(default_factory=SeverityBreakdown)
     severity: SeverityBreakdown = Field(default_factory=SeverityBreakdown)
@@ -149,7 +147,6 @@ class BugsCaughtPanelData(BaseModel):
 
 class AvgMergeTimePanelData(BaseModel):
     series: List[ChartPoint] = Field(default_factory=list)
-    breakdown: List[RepoMetricItem] = Field(default_factory=list)
     top_repos: List[RepoMetricItem] = Field(default_factory=list)
     period_average: Optional[float] = None
     delta_pct: Optional[str] = None
@@ -163,7 +160,6 @@ class TopContributorsPanelData(BaseModel):
 
 class AddressedRatePanelData(BaseModel):
     series: List[ChartPoint] = Field(default_factory=list)
-    breakdown: List[RepoMetricItem] = Field(default_factory=list)
     top_repos: List[RepoMetricItem] = Field(default_factory=list)
     headline_pct: Optional[float] = None
     addressed_count: Optional[int] = None

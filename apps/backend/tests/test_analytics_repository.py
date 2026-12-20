@@ -482,3 +482,71 @@ def test_kpi3_avg_merge_time_median_mean_and_strict_filtering(db_session):
         )
         service.get_charts(bad_params)
 
+
+def test_top_repos_capped_at_three_and_small_sample_under_ten(db_session):
+    now = datetime.now(timezone.utc)
+    repos = [
+        Repository(id=i, repo_id=100 + i, full_name=f"raj/repo-{i}", owner="raj")
+        for i in range(1, 5)
+    ]
+    db_session.add_all(repos)
+
+    # 6 reviewed & merged PRs across 4 repos (1..9 -> is_small_sample must be True)
+    for i in range(1, 7):
+        repo_id = ((i - 1) % 4) + 1
+        pr = PullRequest(
+            id=i,
+            repo_id=repo_id,
+            pr_number=100 + i,
+            author="raj",
+            state=PRStateEnum.MERGED,
+            title=f"PR {i}",
+            source_branch=f"feat/{i}",
+            target_branch="develop",
+            url=f"https://github.com/raj/repo-{repo_id}/pull/{100 + i}",
+            created_at=now - timedelta(days=2 + i),
+            merged_at=now - timedelta(days=1),
+        )
+        job = ReviewJob(
+            id=i,
+            pr_id=i,
+            status=ReviewJobStatusEnum.SUCCEEDED,
+            queued_at=now - timedelta(days=2),
+        )
+        report = ReviewReport(
+            id=i,
+            pr_id=i,
+            risk_score=1.0,
+            totals_json={"bug": 1},
+            model_info_json={},
+            created_at=now - timedelta(days=2),
+        )
+        finding = ReviewFinding(
+            id=i,
+            report_id=i,
+            file_path="main.py",
+            line_start=i,
+            severity=FindingSeverityEnum.HIGH,
+            category=FindingCategoryEnum.BUG,
+            title=f"Bug {i}",
+            summary="Test bug",
+            created_at=now - timedelta(days=2),
+        )
+        db_session.add_all([pr, job, report, finding])
+    db_session.commit()
+
+    service = AnalyticsService(db_session)
+    stats = service.get_stats(AnalyticsFilterParams(period="last_30d"))
+    assert stats is not None
+    assert stats.total_prs == 6
+    assert stats.is_small_sample is True
+
+    charts = service.get_charts(AnalyticsFilterParams(period="last_30d"))
+    assert len(charts.prs_reviewed.top_repos) == 3
+    assert len(charts.bugs_caught.top_repos) == 3
+    assert len(charts.avg_merge_time.top_repos) == 3
+    assert not hasattr(charts.prs_reviewed, "breakdown")
+    assert not hasattr(charts.bugs_caught, "breakdown")
+    assert not hasattr(charts.avg_merge_time, "breakdown")
+
+
